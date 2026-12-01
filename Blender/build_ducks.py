@@ -155,14 +155,70 @@ def tri_count(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
+# ---------------------------------------------------------------- khớp với cách game vẽ (Art.Bake + shader Toon)
+def tag_outline(parts, small=0.22):
+    """Giống Art.Bake: phần nhỏ hơn 22% kích thước phần lớn nhất (mắt, chấm, đinh...) không có viền mực.
+    Cờ lưu ở UV thứ hai "OutlineFlag" (u = 1 có viền, 0 không). UV thứ nhất "UVMap" giữ cho texture.
+    Gọi TRƯỚC khi join (join gộp UV theo tên)."""
+    sizes = [max(o.dimensions) for o in parts]
+    total = max(sizes) if sizes else 1.0
+    for o, s in zip(parts, sizes):
+        me = o.data
+        if "UVMap" not in me.uv_layers:
+            me.uv_layers.new(name="UVMap")
+        lay = me.uv_layers.get("OutlineFlag") or me.uv_layers.new(name="OutlineFlag")
+        flag = 0.0 if s < total * small else 1.0
+        for d in lay.data:
+            d.uv = (flag, 0.0)
+        me.uv_layers.active_index = 0
+
+
+def bake_ao(ob, strength=0.42, distance=0.18, samples=48):
+    """Nướng ambient occlusion vào vertex color "Col" (nhân, giữ màu gốc ở chỗ thoáng).
+    Shader Toon của game không có AO -> khe giữa đầu/thân, quanh mắt, dưới cánh tự tối đi, vật có chiều sâu hơn."""
+    scn = bpy.context.scene
+    scn.render.engine = "CYCLES"
+    scn.cycles.device = "CPU"
+    scn.cycles.samples = samples
+    if scn.world is None:
+        scn.world = bpy.data.worlds.new("bakeWorld")
+    scn.world.light_settings.distance = distance
+    me = ob.data
+    col = me.color_attributes.get("Col")
+    if col is None:
+        return
+    ao = me.color_attributes.new("AO", "FLOAT_COLOR", "CORNER")
+    me.color_attributes.active_color = ao
+    tmp_mat = None
+    if not me.materials:
+        tmp_mat = bpy.data.materials.new("bake_tmp")
+        me.materials.append(tmp_mat)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    for i, d in enumerate(col.data):
+        a = ao.data[i].color[0]
+        f = 1.0 - strength * (1.0 - a)
+        c = d.color
+        d.color = (c[0] * f, c[1] * f, c[2] * f, 1.0)
+    me.color_attributes.remove(me.color_attributes["AO"])
+    me.color_attributes.active_color = me.color_attributes["Col"]
+    if tmp_mat is not None:
+        me.materials.clear()
+        bpy.data.materials.remove(tmp_mat)
+
+
 # ---------------------------------------------------------------- palette (giống Art.cs)
 BODY = {
-    "normal": hexc("ffd84a"),
-    "heavy": hexc("b9c3d6"),
-    "bomb": hexc("ff6b6b"),
-    "zap": hexc("5fd0ff"),
-    "rocket": hexc("ff9a3d"),
-    "rainbow": hexc("fff1fa"),
+    # Màu thân lấy theo icon vẽ tay của game (Assets/Resources/Art/duck_<kind>.png, vùng thân, trung vị),
+    # chỉnh nhẹ cho shader Toon (shader làm sáng ~10% ở mặt hướng đèn). Bảng cũ trong Art.cs ghi ở chú thích.
+    "normal": hexc("ffd83c"),   # Art.cs ffd84a, icon fed736
+    "heavy": hexc("9fb0c4"),    # Art.cs b9c3d6, icon 6d7d8f (thép)
+    "bomb": hexc("f24b45"),     # Art.cs ff6b6b, icon f03f3b
+    "zap": hexc("7ccdf2"),      # Art.cs 5fd0ff, icon 8bcfec
+    "rocket": hexc("fca244"),   # Art.cs ff9a3d, icon fda53f
+    "rainbow": hexc("c79bea"),  # Art.cs fff1fa, icon b983e0 (tím lavender)
 }
 BEAK = hexc("ff9a1f")
 EYE_INK = hexc("231a33")
@@ -320,6 +376,7 @@ def build_duck(kind):
         for o in parts:
             if o.name.startswith(("wing", "feather")):
                 paint(o, None, fn=lambda co: RAINBOW[min(5, max(0, int((co.z - 0.24) / 0.05)))])
+    tag_outline(parts)
     mesh = join(parts, "BodyMesh")
     smooth_shade(mesh)
     bpy.context.view_layer.objects.active = mesh
@@ -330,6 +387,7 @@ def build_duck(kind):
     mesh.parent = body
 
     eyes = [build_eye(s, body) for s in (1, -1)]
+    bake_ao(mesh, distance=0.18)   # sau khi có mắt: hốc mắt cũng tối nhẹ
     if spark:
         smooth_shade(spark)
         c = sum((Vector(v.co) for v in spark.data.vertices), Vector()) / len(spark.data.vertices)

@@ -4,8 +4,11 @@ using UnityEngine;
 // Nạp model FBX sinh từ Blender (repo ducksmashmesh) thay cho hình ghép khối cầu/hộp trong Art.cs.
 //   Assets/Resources/DuckMeshes/Duck_<kind>.fbx    vịt: normal, heavy, bomb, zap, rocket, rainbow
 //   Assets/Resources/PropMeshes/Prop_<type>.fbx    khối: cookie, gold, glass, vase, soap, plates, bathbomb, ring, domino,
-//                                                  ice, crate, chest, tnt, stone, laser, screw, plank, pixel, boss
+//                                                  ice, crate, chest, tnt, stone, laser, screw, plank, pixel, boss, bumper
 //   Assets/Resources/BoardMeshes/Board.fbx         bồn tắm + vòi + xà phòng + bọt (Tub) và thảm (Rug)
+//   Assets/Resources/ExtraMeshes/Extra_<name>.fbx  dock, hammer, balloon, drain, debris, shelf
+// Vertex color đã nướng sẵn AO; UV thứ hai "OutlineFlag" cho biết phần nào có viền mực (đọc vào uv3.w).
+// Cần bật Read/Write trong Import Settings của các FBX.
 // Thiếu file nào thì phần đó tự quay về hình cũ trong Art.cs.
 //
 // Màu từng phần nằm trong vertex color -> dùng shader Toon với _UseVC = 1 (giống Art.Bake).
@@ -267,6 +270,9 @@ public static class DuckMeshArt
         if (outlineReady.TryGetValue(key, out var cached) && cached != null) return cached;
         var mesh = Object.Instantiate(src); mesh.name = src.name + "_outline";
         var verts = mesh.vertices; var norms = mesh.normals;
+        // cờ viền theo từng phần (UV thứ hai "OutlineFlag", u = 1/0), giống Art.Bake: chi tiết nhỏ không có viền mực
+        var flags = new List<Vector2>(); mesh.GetUVs(1, flags);
+        bool hasFlags = flags.Count == verts.Length;
         var sum = new Dictionary<Vector3Int, Vector3>();
         Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 2000f), Mathf.RoundToInt(p.y * 2000f), Mathf.RoundToInt(p.z * 2000f));
         for (int i = 0; i < verts.Length; i++) { var k = Key(verts[i]); sum.TryGetValue(k, out var s); sum[k] = s + norms[i]; }
@@ -274,7 +280,7 @@ public static class DuckMeshArt
         for (int i = 0; i < verts.Length; i++)
         {
             var n = sum[Key(verts[i])]; n = n.sqrMagnitude > 1e-6f ? n.normalized : norms[i];
-            uv.Add(new Vector4(n.x, n.y, n.z, 1f));
+            uv.Add(new Vector4(n.x, n.y, n.z, hasFlags ? flags[i].x : 1f));
         }
         mesh.SetUVs(3, uv);
         outlineReady[key] = mesh;

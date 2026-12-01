@@ -199,8 +199,10 @@ def build(name, fn, prefix):
     bpy.context.scene.collection.objects.link(root)
     parts, kept = fn()
     if parts:
+        D.tag_outline(parts)
         m = join(parts, "Mesh")
         D.smooth_shade(m, 40)
+        D.bake_ao(m, distance=0.25 if name == "shelf" else 0.1)
         m.parent = root
     for k in kept:
         k.parent = root

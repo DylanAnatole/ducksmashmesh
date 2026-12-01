@@ -2,7 +2,13 @@
 
 Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 loại vịt, 20 loại khối (kể cả đệm nảy), bàn chơi (bồn tắm + thảm) và 6 mesh phụ (bệ lá sen, búa, bóng nước, miệng cống, mảnh vỡ, kệ trang trí). Toàn bộ được sinh tự động bằng Blender từ các script trong `Blender/`, không có bước dựng tay nào.
 
-![Bàn chơi nhìn từ góc camera trong game](Previews/board_ingame.png)
+![Màn chơi mẫu render bằng shader của game](Previews/game_view.png)
+
+Ảnh trên được render bằng `Blender/render_game.py`: dựng lại đúng shader `DuckSmash/Toon`, nước `Water.shader`, sàn gạch, đèn và camera 9:16 của game, đọc model từ chính các file FBX. Nó gần với thứ bạn sẽ thấy trên điện thoại hơn các ảnh render ánh sáng thật bên dưới.
+
+![Bảng model với shader của game](Previews/catalog_toon.png)
+
+![Bàn chơi (render ánh sáng thật)](Previews/board_ingame.png)
 
 ![Bộ vịt](Previews/lineup.png)
 
@@ -21,6 +27,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 | `Models/GLB/` | Cùng các model ở dạng glTF (Godot, three.js, web) |
 | `Blender/build_ducks.py`, `build_props.py`, `build_extras.py` | Script sinh model, xuất file và render preview |
 | `Blender/render_catalog.py` | Render từng model thành ảnh nhỏ (`Previews/thumbs/`) và ghép `Previews/catalog.png` |
+| `Blender/render_game.py` | Render kiểu game: `Previews/game_view.png` (màn mẫu 1080 × 1920), với `--thumbs` thêm `Previews/thumbs_toon/` và `Previews/catalog_toon.png` |
 | `Blender/ducks.blend`, `Blender/props.blend` | File Blender để chỉnh tay |
 | `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
 | `Previews/` | Ảnh render |
@@ -28,7 +35,10 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 ## Quy ước chung
 
 - Đơn vị Unity, trục Y hướng lên, mặt trước là +Z, gốc tọa độ ở đáy (mặt nước), đúng như `Art.cs`.
-- Màu từng phần nằm trong **vertex color** (sRGB, đúng mã hex trong `Art.cs`), vẽ bằng shader `DuckSmash/Toon` với `_UseVC = 1`. Mỗi loại chỉ cần một vật liệu, nên vẫn instancing được.
+- Màu từng phần nằm trong **vertex color** (sRGB), vẽ bằng shader `DuckSmash/Toon` với `_UseVC = 1`. Mỗi loại chỉ cần một vật liệu, nên vẫn instancing được.
+- Vertex color đã được **nướng sẵn ambient occlusion** (khe giữa đầu và thân, dưới cánh, quanh mắt, chân phụ kiện tối đi tối đa ~40%). Shader Toon của game không có AO, nên phần này làm vật có chiều sâu mà không tốn gì lúc chạy.
+- **Cờ viền mực theo từng phần** nằm ở UV thứ hai `OutlineFlag` (u = 1 có viền, 0 không), tính giống `Art.Bake`: phần nhỏ hơn 22% kích thước phần lớn nhất (mắt, chấm, đinh, ngòi nổ...) không có viền. `DuckMeshArt` đọc cờ này vào `uv3.w` cho shader.
+- **Màu thân vịt theo icon vẽ tay** trong `Assets/Resources/Art/duck_<kind>.png` (lấy mẫu vùng thân, chỉnh nhẹ cho shader Toon), để model 3D khớp với icon trên giao diện: normal `ffd83c`, heavy `9fb0c4` (thép), bomb `f24b45`, zap `7ccdf2`, rocket `fca244`, rainbow `c79bea` (tím lavender, bảng cũ trong `Art.cs` là `fff1fa` gần trắng). Màu khối và bàn chơi giữ đúng mã trong `Art.cs`.
 - Các phần game cần tìm theo tên được giữ đúng tên:
 
 | Model | Con trực tiếp |
@@ -63,7 +73,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
    - `Models/FBX/Props/*.fbx` vào `Assets/Resources/PropMeshes/`
    - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
    - `Models/FBX/Extras/*.fbx` vào `Assets/Resources/ExtraMeshes/`
-2. Import Settings của các FBX: tab **Model** bật *Read/Write*. Tab **Materials** chọn *Material Creation Mode: None*.
+2. Import Settings của các FBX: tab **Model** bật *Read/Write* (cần để đọc cờ viền và tính pháp tuyến viền lúc chạy). Tab **Materials** chọn *Material Creation Mode: None*.
 3. Chép `Unity/DuckMeshArt.cs` vào `Assets/Scripts/`.
 4. Sửa `GameController.cs` ở 4 chỗ dưới đây, cộng các chỗ cho mesh phụ ở mục sau nếu muốn dùng.
 
@@ -177,6 +187,10 @@ python Blender/build_extras.py
 
 ```bash
 python Blender/render_catalog.py
+```
+
+```bash
+python Blender/render_game.py --thumbs
 ```
 
 Thêm `--no-render` để chỉ xuất model, không render preview (mỗi script render mất khoảng 2 phút trên CPU).

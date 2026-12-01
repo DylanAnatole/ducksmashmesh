@@ -458,6 +458,9 @@ def b_boss():
     return parts, []
 
 
+# khoảng cách AO theo cỡ vật (đơn vị Unity): nhỏ -> chỉ tối ở khe sát nhau
+AO_DIST = {"boss": 0.35, "plank": 0.2, "chest": 0.18, "crate": 0.15, "screw": 0.05, "pixel": 0.06}
+
 BLOCKS = {
     "cookie": b_cookie, "gold": b_gold, "glass": b_glass, "vase": b_vase, "soap": b_soap, "plates": b_plates,
     "bathbomb": b_bathbomb, "ring": b_ring, "domino": b_domino, "ice": b_ice, "crate": b_crate, "chest": b_chest,
@@ -471,10 +474,15 @@ def build_block(kind):
     parts, kept = BLOCKS[kind]()
     mesh = None
     if parts:
+        D.tag_outline(parts)
         mesh = join(parts, "Mesh")
         D.smooth_shade(mesh, 45)
+        D.bake_ao(mesh, distance=AO_DIST.get(kind, 0.12))
         mesh.parent = root
     for k in kept:
+        if k.name.startswith("Plate"):
+            D.tag_outline([k])
+            D.bake_ao(k, distance=0.05)
         D.smooth_shade(k, 45)
         if k.name != "Spark" and not k.name.startswith("Plate"):
             k.parent = root
@@ -538,8 +546,10 @@ def build_tub():
             sz_ = rnd.uniform(0.12, 0.28)
             parts.append(ell(f"foam{i}{j}", (fc[0] + rnd.uniform(-0.3, 0.3), 0.0, fc[1] + rnd.uniform(-0.3, 0.3)),
                              (sz_, sz_ * 0.6, sz_), seg=10, ring=6, color=WHITE))
+    D.tag_outline(parts, small=0.05)
     tub = join(parts, "Tub")
     D.smooth_shade(tub, 40)
+    D.bake_ao(tub, strength=0.35, distance=0.4)
     return tub
 
 
@@ -554,6 +564,7 @@ def build_rug():
     paint(edge, (0.84, 0.8, 0.76))
     paint(top, (0.93, 0.9, 0.86))
     paint(stitch_o, (0.86, 0.82, 0.78))
+    D.tag_outline([edge, top, stitch_o], small=0.0)
     rug = join([edge, top, stitch_o], "Rug")
     rug.data.transform(__import__("mathutils").Matrix.Translation(U(0, 0, bottom)))
     D.smooth_shade(rug, 40)

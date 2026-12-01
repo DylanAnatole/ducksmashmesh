@@ -97,7 +97,9 @@ def render_one(name):
     return os.path.join(THUMBS, name + ".png")
 
 
-def compose(names):
+def compose(names, thumbs=None, out=None):
+    thumbs = thumbs or THUMBS
+    out = out or os.path.join(ROOT, "Previews", "catalog.png")
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError:
@@ -114,10 +116,10 @@ def compose(names):
     draw = ImageDraw.Draw(sheet)
     for i, n in enumerate(names):
         x, y = (i % cols) * SIZE, (i // cols) * (SIZE + label_h)
-        sheet.paste(Image.open(os.path.join(THUMBS, n + ".png")).convert("RGB"), (x, y))
+        sheet.paste(Image.open(os.path.join(thumbs, n + ".png")).convert("RGB"), (x, y))
         tw = draw.textlength(n, font=font)
         draw.text((x + (SIZE - tw) / 2, y + SIZE + 10), n, fill=(60, 50, 90), font=font)
-    sheet.save(os.path.join(ROOT, "Previews", "catalog.png"))
+    sheet.save(out)
     print("catalog:", sheet.size)
 
 
