@@ -137,6 +137,23 @@ Hai cánh là mesh riêng (`Wing_L`, `Wing_R`, pivot ở vai). `DuckMeshArt.TryD
 - **Đứng yên:** cánh khẽ phập phồng ±3° như thở, thỉnh thoảng (ngẫu nhiên 3–7 giây) vỗ nhanh hai cái.
 - **Bay sau cú bắn:** cánh vỗ nhanh và mạnh dần theo tốc độ (tới ~38°), chậm lại thì hạ về.
 
+**Va chạm và thắng/thua** (thêm 1 dòng vào `GameController.cs`, vòng cập nhật vịt, ngay sau dòng `d.view.position = W(d.p + lean + jit) + ...;` khoảng dòng 2781):
+
+```csharp
+if (d.view.TryGetComponent<DuckIdle>(out var wing)) wing.Feed(d.squash, d.cheer, d.dizzy, state);
+```
+
+![Cánh khi va chạm, thắng, choáng](Previews/duck_wing_reactions.png)
+
+| Trạng thái game | Cánh |
+| --- | --- |
+| `squash` vừa tăng (va vào khối, thành bồn, vịt khác) | Bung ra tới ~48° rồi rung tắt dần trong ~0,6 giây, mạnh theo độ va |
+| `dizzy` (đâm mạnh, có sao quay) | Rũ xuống, lắc lư chậm |
+| `cheer` (combo lớn) hoặc `state == "win"` | Vẫy luân phiên như giơ tay reo hò, khớp nhịp nhảy của game |
+| `state == "lose"` | Rũ, gần như không động |
+
+Không thêm dòng trên thì cánh vẫn tự đoán va chạm khi tốc độ vịt giảm đột ngột, nhưng không biết thắng/thua/choáng.
+
 Script chỉ xoay hai cánh, không động vào `Body` và `Eye` mà game đang điều khiển (nhún, co giãn khi va, nghiêng khi kéo, chớp mắt). Cánh nằm dưới `Body` nên vẫn co giãn theo các hiệu ứng đó. Tắt bằng `DuckIdle.Enabled = false;`.
 
 Màu vịt cũng qua bước `vibrance()` nhẹ hơn khối (bão hòa +10%), mỏ chuyển màu từ cam đậm ở mép lên cam sáng ở đỉnh.
