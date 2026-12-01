@@ -1,6 +1,6 @@
 # Duck Smash – Mesh 3D
 
-Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 loại vịt, 19 loại khối và bàn chơi (bồn tắm + thảm). Toàn bộ được sinh tự động bằng Blender từ các script trong `Blender/`, không có bước dựng tay nào.
+Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 loại vịt, 20 loại khối (kể cả đệm nảy), bàn chơi (bồn tắm + thảm) và 6 mesh phụ (bệ lá sen, búa, bóng nước, miệng cống, mảnh vỡ, kệ trang trí). Toàn bộ được sinh tự động bằng Blender từ các script trong `Blender/`, không có bước dựng tay nào.
 
 ![Bàn chơi nhìn từ góc camera trong game](Previews/board_ingame.png)
 
@@ -8,15 +8,19 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 
 ![Các khối](Previews/props.png)
 
+![Bảng tổng hợp mọi model](Previews/catalog.png)
+
 ## Có gì trong repo
 
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `Models/FBX/Duck_<kind>.fbx` | Vịt: `normal`, `heavy`, `bomb`, `zap`, `rocket`, `rainbow` |
-| `Models/FBX/Props/Prop_<type>.fbx` | Khối: `cookie`, `gold`, `glass`, `vase`, `soap`, `plates`, `bathbomb`, `ring`, `domino`, `ice`, `crate`, `chest`, `tnt`, `stone`, `laser`, `screw`, `plank`, `pixel`, `boss` |
+| `Models/FBX/Props/Prop_<type>.fbx` | Khối: `cookie`, `gold`, `glass`, `vase`, `soap`, `plates`, `bathbomb`, `ring`, `domino`, `ice`, `crate`, `chest`, `tnt`, `stone`, `laser`, `screw`, `plank`, `pixel`, `boss`, `bumper` |
 | `Models/FBX/Board/Board.fbx` | Bàn chơi: `Tub` (bồn sứ, viền pastel, vòi chrome, núm nóng/lạnh, đĩa xà phòng, bọt ở 4 góc) và `Rug` (thảm) |
+| `Models/FBX/Extras/Extra_<name>.fbx` | Mesh phụ: `dock` (bệ lá sen), `hammer` + `balloon` (booster), `drain` (miệng cống của cổng), `debris` (mảnh vỡ), `shelf` (kệ trang trí sau vòi) |
 | `Models/GLB/` | Cùng các model ở dạng glTF (Godot, three.js, web) |
-| `Blender/build_ducks.py`, `Blender/build_props.py` | Script sinh model, xuất file và render preview |
+| `Blender/build_ducks.py`, `build_props.py`, `build_extras.py` | Script sinh model, xuất file và render preview |
+| `Blender/render_catalog.py` | Render từng model thành ảnh nhỏ (`Previews/thumbs/`) và ghép `Previews/catalog.png` |
 | `Blender/ducks.blend`, `Blender/props.blend` | File Blender để chỉnh tay |
 | `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
 | `Previews/` | Ảnh render |
@@ -29,9 +33,11 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 
 | Model | Con trực tiếp |
 | --- | --- |
-| Vịt | `Body / { BodyMesh, Eye_L, Eye_R, Spark? }` (script đổi `Eye_L`/`Eye_R` thành `Eye`) |
+| Vịt | `BodyMesh`, `Eye_L`, `Eye_R`, `Spark?`. Lúc chạy, `DuckMeshArt` tạo `Body` rồi gom các phần vào và đổi `Eye_L`/`Eye_R` thành `Eye`, đúng cây `Body / {...}` mà game cần |
 | Khối | `Mesh`, cộng tùy loại: `Spark` (gold, bathbomb, tnt), `IceShell` (ice), `Glow` + `Arrow` (laser), `Plate1..3` (plates) |
 | Bàn chơi | `Tub`, `Rug` |
+| Miệng cống | `Mesh` (vành, nhân màu cặp cổng), `Grate` (nắp lưới) |
+| Mảnh vỡ | `Shard` (thay Cube), `Crumb` (thay Sphere), `PlateShard` (thay Cylinder) |
 
 - Khối được dựng ở kích thước chuẩn của màn chơi (r16 = 0,64; r17 = 0,68; ring r20 = 0,8; screw r12 = 0,48; boss r58 = 2,32; crate/stone 0,72 × 0,72; chest 1,0 × 0,8; domino 0,2 × 0,64; plank 2,0 × 0,68; pixel 0,5). `DuckMeshArt.TryBlock` tự scale theo kích thước thật. Domino nằm ngang được xoay 90°, mũi tên laser dọc cũng được xoay.
 - Ô `pixel` có màu trắng, được nhân với màu ô trong vật liệu, nên một mesh dùng chung cho mọi màu.
@@ -47,6 +53,8 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 | tnt · stone · laser · screw | 1.244 · 1.328 · 2.044 · 308 |
 | plank · pixel · boss | 432 · 308 · 2.824 |
 | Bàn chơi: Tub · Rug | 8.592 · 2.240 |
+| bumper · dock · hammer · balloon | 1.764 · 1.728 · 1.712 · 584 |
+| drain · debris (3 mảnh) · shelf | 1.944 · 180 · 2.904 |
 
 ## Đưa vào game (Unity)
 
@@ -54,9 +62,10 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
    - `Models/FBX/Duck_*.fbx` vào `Assets/Resources/DuckMeshes/`
    - `Models/FBX/Props/*.fbx` vào `Assets/Resources/PropMeshes/`
    - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
+   - `Models/FBX/Extras/*.fbx` vào `Assets/Resources/ExtraMeshes/`
 2. Import Settings của các FBX: tab **Model** bật *Read/Write*. Tab **Materials** chọn *Material Creation Mode: None*.
 3. Chép `Unity/DuckMeshArt.cs` vào `Assets/Scripts/`.
-4. Sửa `GameController.cs` ở 4 chỗ dưới đây.
+4. Sửa `GameController.cs` ở 4 chỗ dưới đây, cộng các chỗ cho mesh phụ ở mục sau nếu muốn dùng.
 
 **Vịt** (`BuildDuckView`, khoảng dòng 721). Thay:
 
@@ -103,7 +112,45 @@ if (!DuckMeshArt.IsMesh(v))
 Đầu hàm `BuildDecor`, ngay sau dòng `float top = ..., bottom = ...;`, thêm:
 
 ```csharp
-if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; return; }   // thảm đã có trong Board.fbx
+if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; DuckMeshArt.TryShelf(world); return; }   // thảm đã có trong Board.fbx; kệ trang trí là tùy chọn
+```
+
+### Mesh phụ (tùy chọn)
+
+**Đệm nảy** (khoảng dòng 389). Thay `bu.view = Art.Bumper(world, bd.w * K, bd.h * K);` bằng:
+
+```csharp
+if (!DuckMeshArt.TryBumper(world, bd.w * K, bd.h * K, out bu.view)) bu.view = Art.Bumper(world, bd.w * K, bd.h * K);
+```
+
+**Bệ lá sen** (`BuildDocks`). Bọc 2 dòng `Art.Prim(PrimitiveType.Cylinder, root, ...)`:
+
+```csharp
+if (!DuckMeshArt.TryDock(root)) { /* 2 dòng Art.Prim như cũ */ }
+```
+
+**Búa booster** (`BoosterAnim`). Bọc 3 dòng `Art.Prim(...)` dựng cán, đầu và mặt búa:
+
+```csharp
+if (!DuckMeshArt.TryHammer(root)) { /* 3 dòng Art.Prim như cũ */ }
+```
+
+**Bóng nước booster** (`BoosterAnim`). Ngay sau dòng `var b = Art.Prim(PrimitiveType.Sphere, fx, W(p, 7f), ...);`, thêm:
+
+```csharp
+DuckMeshArt.SwapBalloon(b);
+```
+
+**Miệng cống** (`PortalView`). Ngay trước `foreach (var t in new[] { hole, swirl, rim, glow })`, thêm (vành 3D nằm trên vòng màu cũ, có thể bỏ quad `rim` nếu muốn):
+
+```csharp
+DuckMeshArt.TryDrain(world, W(p, 0.03f), D, c);
+```
+
+**Mảnh vỡ** (`SpawnBit` và vòng tạo sẵn trong `EnsureTub`). Ngay sau mỗi dòng `Art.Prim(type, bitRoot, ...)` / `Art.Prim(pt, bitRoot, ...)`, thêm:
+
+```csharp
+DuckMeshArt.SwapDebris(tr, type);   // trong EnsureTub dùng pt thay cho type
 ```
 
 Thiếu file FBX nào thì phần đó tự quay về hình cũ trong `Art.cs`.
@@ -124,6 +171,14 @@ python Blender/build_ducks.py
 python Blender/build_props.py
 ```
 
+```bash
+python Blender/build_extras.py
+```
+
+```bash
+python Blender/render_catalog.py
+```
+
 Thêm `--no-render` để chỉ xuất model, không render preview (mỗi script render mất khoảng 2 phút trên CPU).
 
 Muốn đổi thì sửa trong script:
@@ -132,3 +187,5 @@ Muốn đổi thì sửa trong script:
 - Dáng vịt: `build_shell()`; phụ kiện: `acc_<kind>()`.
 - Từng khối: hàm `b_<type>()` trong `build_props.py`; kích thước chuẩn: `REF` (phải khớp `RoundRef`/`RectRef` trong `DuckMeshArt.cs`).
 - Bàn chơi: `build_tub()`, `build_rug()`; kích thước bồn lấy từ `TW`, `TH`, `TR` của `GameController`.
+- Mesh phụ: hàm `x_<name>()` trong `build_extras.py`.
+- Render lại một vài ảnh nhỏ: `python Blender/render_catalog.py Prop_boss Duck_zap --compose` (bỏ `--compose` nếu không muốn ghép lại `catalog.png`).

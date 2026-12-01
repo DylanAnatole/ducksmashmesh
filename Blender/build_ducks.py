@@ -6,7 +6,7 @@ Chạy:   pip install bpy==5.3.0   rồi   python Blender/build_ducks.py
 Quy ước khớp với Art.Duck() trong game Unity:
   - Đơn vị Unity, đường kính thân ~1, gốc ở đáy-giữa (mặt nước y = 0), vịt nhìn về +Z.
   - Tọa độ trong script viết theo Unity (x, y-lên, z-trước); hàm U() đổi sang Blender.
-  - Cây đối tượng:  Duck_<kind> / Body / { BodyMesh, Eye_L, Eye_R, Spark? }
+  - Cây đối tượng:  Duck_<kind> / { BodyMesh, Eye_L, Eye_R, Spark? }   (DuckMeshArt.cs tạo thêm "Body" lúc chạy)
       * BodyMesh: một mesh, màu từng phần nằm trong vertex color (sRGB, đúng mã hex của game)
       * Eye_L / Eye_R: pivot ở tâm mắt (DuckMeshArt.cs đổi tên thành "Eye" để game chớp mắt)
       * Spark: phần phát sáng nhấp nháy (bom, tên lửa, cầu vồng)
@@ -306,9 +306,9 @@ def build_duck(kind):
     color = BODY[kind]
     root = bpy.data.objects.new(f"Duck_{kind}", None)
     bpy.context.scene.collection.objects.link(root)
-    body = bpy.data.objects.new("Body", None)
-    bpy.context.scene.collection.objects.link(body)
-    body.parent = root
+    # Không đặt tầng rỗng "Body" trong FBX: một tầng empty lồng giữa làm phép đổi trục bị áp hai lần (vịt nằm nghiêng).
+    # DuckMeshArt.cs tự tạo "Body" lúc chạy và gom BodyMesh/Eye/Spark vào.
+    body = root
 
     shell = build_shell(color)
     parts = [shell] + build_wings(color) + build_beak()

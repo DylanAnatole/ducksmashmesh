@@ -19,7 +19,7 @@ public static class DuckMeshArt
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); }
+    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); extraMeshes.Clear(); }
 
     // Mọi model nạp từ FBX có một con rỗng tên "__mesh" (đi theo khi GameController clone template),
     // để biết mà bỏ qua Art.Bake
@@ -39,6 +39,11 @@ public static class DuckMeshArt
         root = go.transform;
         root.localPosition = Vector3.zero; root.localScale = Vector3.one;
         root.localRotation = Quaternion.Euler(0, ForwardFixY, 0);
+
+        // FBX không có tầng "Body" (tránh lỗi đổi trục khi lồng empty) -> tạo ở đây, vì GameController nhún/nghiêng d.body
+        var body = new GameObject("Body").transform; body.SetParent(root, false);
+        var parts = new List<Transform>(); foreach (Transform c in root) if (c != body) parts.Add(c);
+        foreach (var c in parts) c.SetParent(body, true);
 
         float gloss = kind == "heavy" ? 0.95f : 0.85f;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
@@ -122,6 +127,98 @@ public static class DuckMeshArt
         }
         Mark(t);
         return true;
+    }
+
+    // ------------------------------------------------------------------ mesh phụ (Models/FBX/Extras + Prop_bumper)
+    //   Assets/Resources/ExtraMeshes/Extra_<name>.fbx : dock, hammer, balloon, drain, debris, shelf
+
+    // Đệm cao su (thay Art.Bumper). Model dọc theo Z, dài 1, dày 0.3.
+    public static bool TryBumper(Transform parent, float w, float h, out Transform v)
+    {
+        v = null;
+        var prefab = Resources.Load<GameObject>("PropMeshes/Prop_bumper");
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, parent, false); go.name = "Bumper"; v = go.transform;
+        float thick = Mathf.Max(Mathf.Min(w, h), 0.3f), len = Mathf.Max(Mathf.Max(w, h), thick);   // giống Art.Bumper
+        var s = new Vector3(thick / 0.3f, thick / 0.3f, len);
+        var rot = h >= w ? Quaternion.identity : Quaternion.Euler(0, 90, 0);
+        foreach (Transform c in v) { c.localPosition = rot * Vector3.Scale(c.localPosition, s); c.localRotation = rot * c.localRotation; c.localScale = Vector3.Scale(c.localScale, s); }
+        Dress(v, "bumper", 0.8f, 0.0017f, Color.white, Color.white);
+        Mark(v);
+        return true;
+    }
+
+    // Bệ phóng lá sen (BuildDocks): gắn vào root "Dock" thay cho 2 hình trụ.
+    public static bool TryDock(Transform dockRoot)
+    {
+        var prefab = Resources.Load<GameObject>("ExtraMeshes/Extra_dock");
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, dockRoot, false); go.name = "DockMesh";
+        Dress(go.transform, "dock", 0.45f, 0f, Color.white, Color.white);
+        foreach (var r in go.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = !App.Mobile; }
+        return true;
+    }
+
+    // Búa booster: gắn vào root "Hammer" (cán theo +X, đầu búa ở x = 1.35) thay cho 3 khối.
+    public static bool TryHammer(Transform hammerRoot) => Attach(hammerRoot, "hammer", 0.7f);
+
+    // Bóng nước booster: thay mesh của khối cầu (đường kính 1) bằng quả bóng có núm buộc.
+    public static void SwapBalloon(Transform sphere)
+    {
+        var mesh = ExtraMesh("Extra_balloon", "Mesh");
+        if (mesh == null) return;
+        sphere.GetComponent<MeshFilter>().sharedMesh = mesh;
+        sphere.GetComponent<MeshRenderer>().sharedMaterial = VcMat(0.95f, 0f, Color.white, false);
+    }
+
+    // Miệng cống (PortalView): vành nổi màu theo cặp + nắp lưới chrome. D = đường kính cổng (đơn vị thế giới).
+    public static bool TryDrain(Transform parent, Vector3 pos, float D, Color pairColor)
+    {
+        var prefab = Resources.Load<GameObject>("ExtraMeshes/Extra_drain");
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, parent, false); go.name = "Drain";
+        var t = go.transform; t.position = pos; t.localScale = Vector3.one * D * 1.1f;
+        foreach (var mr in t.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            mr.sharedMaterial = VcMat(0.9f, 0f, mr.name == "Mesh" ? pairColor : Color.white, true);
+            NoShadow(mr);
+        }
+        return true;
+    }
+
+    // Mảnh vỡ (SpawnBit): Cube -> mảnh góc cạnh, Sphere -> mẩu tròn méo, Cylinder -> mảnh đĩa. Màu vẫn do Art.Mat(c) quyết định.
+    public static void SwapDebris(Transform bit, PrimitiveType type)
+    {
+        string part = type == PrimitiveType.Cube ? "Shard" : type == PrimitiveType.Sphere ? "Crumb" : type == PrimitiveType.Cylinder ? "PlateShard" : null;
+        var mesh = part == null ? null : ExtraMesh("Extra_debris", part);
+        if (mesh != null) bit.GetComponent<MeshFilter>().sharedMesh = mesh;
+    }
+
+    // Kệ trang trí sau vòi nước (tùy chọn, BuildDecor). Đặt sẵn ở tọa độ thế giới.
+    public static bool TryShelf(Transform decorRoot) => Attach(decorRoot, "shelf", 0.5f);
+
+    static bool Attach(Transform parent, string name, float gloss)
+    {
+        var prefab = Resources.Load<GameObject>("ExtraMeshes/Extra_" + name);
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, parent, false); go.name = "Extra_" + name;
+        go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity; go.transform.localScale = Vector3.one;
+        Dress(go.transform, "extra_" + name, gloss, 0.0017f, Color.white, Color.white);
+        Mark(go.transform);
+        return true;
+    }
+
+    static readonly Dictionary<string, Mesh> extraMeshes = new Dictionary<string, Mesh>();
+    static Mesh ExtraMesh(string file, string part)
+    {
+        string key = file + "/" + part;
+        if (extraMeshes.TryGetValue(key, out var m)) return m;
+        var prefab = Resources.Load<GameObject>("ExtraMeshes/" + file);
+        if (prefab != null)
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.name == part) { m = mf.sharedMesh; break; }
+        extraMeshes[key] = m;
+        return m;
     }
 
     // ------------------------------------------------------------------ chung
