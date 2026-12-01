@@ -32,6 +32,9 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 | `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
 | `Unity/PropIdle.cs` | Chuyển động nhẹ lúc khối đứng yên (tự gắn khi nạp khối từ FBX) |
 | `Unity/DuckIdle.cs` | Vỗ cánh cho vịt (tự gắn khi nạp vịt từ FBX) |
+| `Unity/BlockShatter.cs` | Animation vỡ khối thành mảnh (dùng `Prop_<type>_Frac.fbx`) |
+| `Models/FBX/Props/Prop_<type>_Frac.fbx` | Bản cắt sẵn thành mảnh của cookie, gold, glass, vase, soap, bathbomb, crate, chest, tnt, boss (ice dùng chung cookie) |
+| `Blender/build_fracture.py` | Cắt khối thành mảnh Voronoi, mặt cắt mang màu ruột |
 | `Previews/` | Ảnh render |
 
 ## Quy ước chung
@@ -77,7 +80,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
    - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
    - `Models/FBX/Extras/*.fbx` vào `Assets/Resources/ExtraMeshes/`
 2. Import Settings của các FBX: tab **Model** bật *Read/Write* (cần để đọc cờ viền và tính pháp tuyến viền lúc chạy). Tab **Materials** chọn *Material Creation Mode: None*.
-3. Chép `Unity/DuckMeshArt.cs`, `Unity/PropIdle.cs` và `Unity/DuckIdle.cs` vào `Assets/Scripts/`.
+3. Chép `Unity/DuckMeshArt.cs`, `Unity/PropIdle.cs`, `Unity/DuckIdle.cs` và `Unity/BlockShatter.cs` vào `Assets/Scripts/`. Các file `Prop_*_Frac.fbx` nằm chung thư mục `PropMeshes/` với khối.
 4. Sửa `GameController.cs` ở 4 chỗ dưới đây, cộng các chỗ cho mesh phụ ở mục sau nếu muốn dùng.
 
 **Vịt** (`BuildDuckView`, khoảng dòng 721). Thay:
@@ -127,6 +130,28 @@ if (!DuckMeshArt.IsMesh(v))
 ```csharp
 if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; DuckMeshArt.TryShelf(world); return; }   // thảm đã có trong Board.fbx; kệ trang trí là tùy chọn
 ```
+
+### Animation vỡ khối (`BlockShatter.cs`)
+
+![Mảnh vỡ của các khối](Previews/block_fracture.png)
+
+Mỗi khối dễ vỡ được cắt sẵn thành 6–14 mảnh (`build_fracture.py`). Mặt cắt mang **màu ruột** của vật liệu: bột bánh cho cookie/boss, gỗ mới cắt cho crate/chest, đất nung cho vase, thủy tinh xanh đậm cho glass, ruột hồng cho soap, bột tím nhạt cho bathbomb. Lúc khối vỡ, bản gốc biến mất ngay và các mảnh:
+
+- văng ra theo hướng cú đánh, toả đều và bật lên, vừa bay vừa xoay;
+- rơi xuống nước nảy thấp một lần rồi trôi chậm;
+- sau 0,55 giây thì nhỏ dần và chìm, biến mất ở giây thứ 1.
+
+Mảnh không có viền mực và không đổ bóng (bay nhanh, nhẹ cho máy). Hiệu ứng cũ của game (vòng sóng, bọt xà phòng, lấp lánh, mảnh vụn, xu) vẫn chạy song song. Khối không có bản cắt (domino, pixel, plates, ring, laser...) giữ kiểu đổ nghiêng / thu nhỏ như cũ.
+
+**Thêm vào `GameController.cs`** (đoạn phá khối, khoảng dòng 1186): đổi dòng `if (b.view)` ngay trước `bool tall = ...` thành:
+
+```csharp
+if (b.view && DuckMeshArt.IsMesh(b.view) && BlockShatter.Play(b.type, b.view, b.hitDir))
+    dying.Add(new Dying { t = b.view, life = 0.02f, s0 = b.view.localScale });   // bản gốc biến mất, mảnh vỡ thay chỗ
+else if (b.view)
+```
+
+(giữ nguyên khối `{ bool tall = ... }` phía sau). Tắt toàn bộ bằng `BlockShatter.Enabled = false;`.
 
 ### Vỗ cánh cho vịt (`DuckIdle.cs`)
 
@@ -234,6 +259,10 @@ python Blender/build_props.py
 
 ```bash
 python Blender/build_extras.py
+```
+
+```bash
+python Blender/build_fracture.py
 ```
 
 ```bash

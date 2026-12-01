@@ -227,6 +227,13 @@ public static class DuckMeshArt
         return m;
     }
 
+    // Mảnh vỡ của BlockShatter: cùng vật liệu toon + vertex color như khối, không viền mực (mảnh bay nhanh, mép cắt hở).
+    public static void DressFragments(Transform root, string type)
+    {
+        float gloss = type == "chest" ? 0.7f : 0.4f;
+        Dress(root, "frag_" + type, gloss, 0f, Color.white, Color.white);
+    }
+
     // ------------------------------------------------------------------ chung
     static void Dress(Transform root, string key, float gloss, float outline, Color tint, Color sparkCol)
     {
