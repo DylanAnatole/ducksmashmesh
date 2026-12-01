@@ -131,6 +131,30 @@ if (!DuckMeshArt.IsMesh(v))
 if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; DuckMeshArt.TryShelf(world); return; }   // thảm đã có trong Board.fbx; kệ trang trí là tùy chọn
 ```
 
+### Animation trúng đòn nhưng chưa vỡ (`PropIdle.Hit`)
+
+![Các mức nứt](Previews/block_cracks.png)
+
+- **Mọi khối:** ngả ra xa phía bị đánh (10°, thùng/rương 7°, boss 4°, đá/tấm ván 3°), dẹt xuống rồi bật lại kiểu thạch, tắt dần trong ~0,7 giây.
+- **Thùng gỗ, bình gốm, rương, boss:** nứt dần theo máu. Khối được thay bằng chính các mảnh cắt sẵn (`Prop_<type>_Frac`) ghép khít, hé ra màu ruột; máu càng ít khe càng rộng và mảnh càng lệch.
+- **Phao:** xẹp dần theo máu (thấp và bè ra) thay vì nứt.
+
+Các hiệu ứng sẵn có của game (phồng và chớp trắng, thùng xoay lệch, bình nghiêng, đĩa bay, vỏ băng vỡ, boss lắc) vẫn chạy song song vì chúng đặt lên gốc `b.view`, còn phần này chỉ động vào các con.
+
+**Thêm vào `GameController.cs`**, hàm `Damage` (khoảng dòng 1110–1120), 2 chỗ:
+
+```csharp
+if (b.Hard) { b.hit = 0.12f; if (b.view && b.view.TryGetComponent<PropIdle>(out var ph)) ph.Hit(b.hitDir, 1f, true); return false; }
+```
+
+(thay dòng `if (b.Hard) { b.hit = 0.12f; return false; }`), và ngay sau dòng `if (b.hp > 0) Ouch(b, 0.5f);`:
+
+```csharp
+if (b.hp > 0 && b.view && b.view.TryGetComponent<PropIdle>(out var pi)) pi.Hit(b.hitDir, (float)b.hp / Mathf.Max(1, b.max));
+```
+
+Lưu ý: lúc nứt, khối dùng mảnh không có viền mực, nên trông hơi sáng và mềm hơn bản nguyên vẹn (rõ nhất ở thùng gỗ).
+
 ### Animation vỡ khối (`BlockShatter.cs`)
 
 ![Mảnh vỡ của các khối](Previews/block_fracture.png)
