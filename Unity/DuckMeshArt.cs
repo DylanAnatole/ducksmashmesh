@@ -57,6 +57,7 @@ public static class DuckMeshArt
                         Art.RingShared(new Color(0.37f, 0.9f, 0.37f, 0.75f)));
         ring.name = "Ring";
         Mark(root);
+        go.AddComponent<DuckIdle>();   // vỗ cánh (xem DuckIdle.cs)
         return true;
     }
 
@@ -243,7 +244,7 @@ public static class DuckMeshArt
                 case "IceShell":
                     mr.sharedMaterial = Art.FadeShared(new Color(0.8f, 0.95f, 1f, 0.62f)); NoShadow(mr); continue;
             }
-            bool main = mr.name == "BodyMesh" || mr.name == "Mesh" || mr.name.StartsWith("Plate");
+            bool main = mr.name == "BodyMesh" || mr.name == "Mesh" || mr.name.StartsWith("Plate") || mr.name.StartsWith("Wing");
             if (main && mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, key + "_" + mr.name);
             mr.sharedMaterial = VcMat(gloss, main ? outline : 0f, tint, true);
             if (!main || App.Mobile) NoShadow(mr);

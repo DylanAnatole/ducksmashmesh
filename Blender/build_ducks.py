@@ -6,7 +6,7 @@ Chạy:   pip install bpy==5.3.0   rồi   python Blender/build_ducks.py
 Quy ước khớp với Art.Duck() trong game Unity:
   - Đơn vị Unity, đường kính thân ~1, gốc ở đáy-giữa (mặt nước y = 0), vịt nhìn về +Z.
   - Tọa độ trong script viết theo Unity (x, y-lên, z-trước); hàm U() đổi sang Blender.
-  - Cây đối tượng:  Duck_<kind> / { BodyMesh, Eye_L, Eye_R, Spark? }   (DuckMeshArt.cs tạo thêm "Body" lúc chạy)
+  - Cây đối tượng:  Duck_<kind> / { BodyMesh, Wing_L, Wing_R, Eye_L, Eye_R, Spark? }   (DuckMeshArt.cs tạo thêm "Body" lúc chạy)
       * BodyMesh: một mesh, màu từng phần nằm trong vertex color (sRGB, đúng mã hex của game)
       * Eye_L / Eye_R: pivot ở tâm mắt (DuckMeshArt.cs đổi tên thành "Eye" để game chớp mắt)
       * Spark: phần phát sáng nhấp nháy (bom, tên lửa, cầu vồng)
@@ -155,6 +155,26 @@ def tri_count(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
+def vibrance(ob, sat=1.15, top=1.06, bottom=0.94):
+    """Màu sống động hơn: tăng bão hòa (màu gần trắng gần như không đổi) + đỉnh sáng nhẹ, chân đậm nhẹ.
+    Làm trên vertex color trước khi nướng AO."""
+    import colorsys
+    me = ob.data
+    col = me.color_attributes.get("Col")
+    if col is None or not me.vertices:
+        return
+    zs = [v.co.z for v in me.vertices]
+    z0, z1 = min(zs), max(zs)
+    for li, d in enumerate(col.data):
+        t = (me.vertices[me.loops[li].vertex_index].co.z - z0) / max(1e-6, z1 - z0)
+        r, g, b = (max(0.0, x) ** (1 / 2.2) for x in d.color[:3])
+        h, s_, v = colorsys.rgb_to_hsv(r, g, b)
+        s_ = min(1.0, s_ * sat)
+        v = min(1.0, v * (bottom + (top - bottom) * t))
+        r, g, b = colorsys.hsv_to_rgb(h, s_, v)
+        d.color = (r ** 2.2, g ** 2.2, b ** 2.2, 1.0)
+
+
 # ---------------------------------------------------------------- khớp với cách game vẽ (Art.Bake + shader Toon)
 def tag_outline(parts, small=0.22):
     """Giống Art.Bake: phần nhỏ hơn 22% kích thước phần lớn nhất (mắt, chấm, đinh...) không có viền mực.
@@ -270,7 +290,8 @@ def build_wings(color):
 
 
 def build_beak():
-    up = ellipsoid("beakTop", (0, 0.85, 0.63), (0.42, 0.15, 0.32), rot=(-6, 0, 0), seg=20, ring=10, color=BEAK)
+    up = ellipsoid("beakTop", (0, 0.85, 0.63), (0.42, 0.15, 0.32), rot=(-6, 0, 0), seg=20, ring=10)
+    paint(up, None, fn=lambda co: lerp(hexc("ff8a12"), hexc("ffb347"), max(0.0, min(1.0, (co.z - 0.8) / 0.12))))   # mỏ: đỉnh sáng, mép đậm
     lo = ellipsoid("beakLow", (0, 0.78, 0.59), (0.31, 0.10, 0.25), seg=16, ring=8, color=lerp(BEAK, (0, 0, 0), 0.12))
     cheeks = [ellipsoid(f"blush{s}", (s * 0.31, 0.84, 0.47), (0.14, 0.07, 0.06), seg=10, ring=6, color=CHEEK) for s in (1, -1)]
     return [up, lo] + cheeks
@@ -376,7 +397,21 @@ def build_duck(kind):
         for o in parts:
             if o.name.startswith(("wing", "feather")):
                 paint(o, None, fn=lambda co: RAINBOW[min(5, max(0, int((co.z - 0.24) / 0.05)))])
-    tag_outline(parts)
+    # cánh tách riêng (Wing_L / Wing_R, pivot ở vai) để DuckIdle.cs vỗ cánh
+    wing_parts = [o for o in parts if o.name.startswith(("wing", "feather"))]
+    parts = [o for o in parts if o not in wing_parts]
+    tag_outline(parts + wing_parts)
+    wings = []
+    sides = {s_: [o for o in wing_parts if o.name in (f"wing{s_}", f"feather{s_}")] for s_ in (1, -1)}   # trước khi join (join xoá object)
+    for s_ in (1, -1):
+        w = join(sides[s_], "Wing_R" if s_ > 0 else "Wing_L")   # vịt nhìn +Z: +X là bên phải
+        pivot = U(s_ * 0.42, 0.50, 0.12)                   # vai: mép trên phía trước của cánh
+        w.data.transform(Matrix.Translation(-pivot))
+        w.location = pivot
+        smooth_shade(w)
+        vibrance(w, sat=1.1, top=1.05, bottom=0.95)
+        w.parent = body
+        wings.append(w)
     mesh = join(parts, "BodyMesh")
     smooth_shade(mesh)
     bpy.context.view_layer.objects.active = mesh
@@ -385,9 +420,12 @@ def build_duck(kind):
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
     bpy.ops.object.mode_set(mode="OBJECT")
     mesh.parent = body
+    vibrance(mesh, sat=1.1, top=1.05, bottom=0.95)
 
     eyes = [build_eye(s, body) for s in (1, -1)]
-    bake_ao(mesh, distance=0.18)   # sau khi có mắt: hốc mắt cũng tối nhẹ
+    bake_ao(mesh, distance=0.18)   # sau khi có mắt + cánh: hốc mắt, nách cánh tối nhẹ
+    for w in wings:
+        bake_ao(w, distance=0.12)
     if spark:
         smooth_shade(spark)
         c = sum((Vector(v.co) for v in spark.data.vertices), Vector()) / len(spark.data.vertices)

@@ -175,24 +175,7 @@ def blob_remesh(ob, voxel, smooth_iter=8, noise=0.0, seed=0):
     D.modifier_apply(ob, "SMOOTH", factor=0.7, iterations=smooth_iter)
 
 
-def vibrance(ob, sat=1.15, top=1.06, bottom=0.94):
-    """Màu sống động hơn: tăng bão hòa (màu gần trắng gần như không đổi) + đỉnh sáng nhẹ, chân đậm nhẹ.
-    Làm trên vertex color trước khi nướng AO."""
-    import colorsys
-    me = ob.data
-    col = me.color_attributes.get("Col")
-    if col is None or not me.vertices:
-        return
-    zs = [v.co.z for v in me.vertices]
-    z0, z1 = min(zs), max(zs)
-    for li, d in enumerate(col.data):
-        t = (me.vertices[me.loops[li].vertex_index].co.z - z0) / max(1e-6, z1 - z0)
-        r, g, b = (max(0.0, x) ** (1 / 2.2) for x in d.color[:3])
-        h, s_, v = colorsys.rgb_to_hsv(r, g, b)
-        s_ = min(1.0, s_ * sat)
-        v = min(1.0, v * (bottom + (top - bottom) * t))
-        r, g, b = colorsys.hsv_to_rgb(h, s_, v)
-        d.color = (r ** 2.2, g ** 2.2, b ** 2.2, 1.0)
+vibrance = D.vibrance   # định nghĩa trong build_ducks.py (dùng chung cho vịt và khối)
 
 
 def decimate_to(ob, tris):

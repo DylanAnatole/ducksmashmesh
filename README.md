@@ -31,6 +31,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 | `Blender/ducks.blend`, `Blender/props.blend` | File Blender để chỉnh tay |
 | `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
 | `Unity/PropIdle.cs` | Chuyển động nhẹ lúc khối đứng yên (tự gắn khi nạp khối từ FBX) |
+| `Unity/DuckIdle.cs` | Vỗ cánh cho vịt (tự gắn khi nạp vịt từ FBX) |
 | `Previews/` | Ảnh render |
 
 ## Quy ước chung
@@ -45,7 +46,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 
 | Model | Con trực tiếp |
 | --- | --- |
-| Vịt | `BodyMesh`, `Eye_L`, `Eye_R`, `Spark?`. Lúc chạy, `DuckMeshArt` tạo `Body` rồi gom các phần vào và đổi `Eye_L`/`Eye_R` thành `Eye`, đúng cây `Body / {...}` mà game cần |
+| Vịt | `BodyMesh`, `Wing_L`, `Wing_R` (pivot ở vai), `Eye_L`, `Eye_R`, `Spark?`. Lúc chạy, `DuckMeshArt` tạo `Body` rồi gom các phần vào và đổi `Eye_L`/`Eye_R` thành `Eye`, đúng cây `Body / {...}` mà game cần |
 | Khối | `Mesh`, cộng tùy loại: `Spark` (gold, bathbomb, tnt), `IceShell` (ice), `Glow` + `Arrow` (laser), `Plate1..3` (plates) |
 | Bàn chơi | `Tub`, `Rug` |
 | Miệng cống | `Mesh` (vành, nhân màu cặp cổng), `Grate` (nắp lưới) |
@@ -76,7 +77,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
    - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
    - `Models/FBX/Extras/*.fbx` vào `Assets/Resources/ExtraMeshes/`
 2. Import Settings của các FBX: tab **Model** bật *Read/Write* (cần để đọc cờ viền và tính pháp tuyến viền lúc chạy). Tab **Materials** chọn *Material Creation Mode: None*.
-3. Chép `Unity/DuckMeshArt.cs` và `Unity/PropIdle.cs` vào `Assets/Scripts/`.
+3. Chép `Unity/DuckMeshArt.cs`, `Unity/PropIdle.cs` và `Unity/DuckIdle.cs` vào `Assets/Scripts/`.
 4. Sửa `GameController.cs` ở 4 chỗ dưới đây, cộng các chỗ cho mesh phụ ở mục sau nếu muốn dùng.
 
 **Vịt** (`BuildDuckView`, khoảng dòng 721). Thay:
@@ -126,6 +127,19 @@ if (!DuckMeshArt.IsMesh(v))
 ```csharp
 if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; DuckMeshArt.TryShelf(world); return; }   // thảm đã có trong Board.fbx; kệ trang trí là tùy chọn
 ```
+
+### Vỗ cánh cho vịt (`DuckIdle.cs`)
+
+![Ba tư thế cánh](Previews/duck_wing_flap.png)
+
+Hai cánh là mesh riêng (`Wing_L`, `Wing_R`, pivot ở vai). `DuckMeshArt.TryDuck` tự gắn `DuckIdle`:
+
+- **Đứng yên:** cánh khẽ phập phồng ±3° như thở, thỉnh thoảng (ngẫu nhiên 3–7 giây) vỗ nhanh hai cái.
+- **Bay sau cú bắn:** cánh vỗ nhanh và mạnh dần theo tốc độ (tới ~38°), chậm lại thì hạ về.
+
+Script chỉ xoay hai cánh, không động vào `Body` và `Eye` mà game đang điều khiển (nhún, co giãn khi va, nghiêng khi kéo, chớp mắt). Cánh nằm dưới `Body` nên vẫn co giãn theo các hiệu ứng đó. Tắt bằng `DuckIdle.Enabled = false;`.
+
+Màu vịt cũng qua bước `vibrance()` nhẹ hơn khối (bão hòa +10%), mỏ chuyển màu từ cam đậm ở mép lên cam sáng ở đỉnh.
 
 ### Animation lúc đứng yên (`PropIdle.cs`)
 
