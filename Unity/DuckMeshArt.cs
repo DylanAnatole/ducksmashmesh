@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Nạp model vịt FBX (sinh từ Blender/build_ducks.py) thay cho vịt ghép từ khối cầu trong Art.Duck().
-// Đặt các file FBX vào  Assets/Resources/DuckMeshes/Duck_<kind>.fbx  (normal, heavy, bomb, zap, rocket, rainbow).
-// Không có FBX -> tự quay về Art.Duck() như cũ.
+// Nạp model FBX sinh từ Blender (repo ducksmashmesh) thay cho hình ghép khối cầu/hộp trong Art.cs.
+//   Assets/Resources/DuckMeshes/Duck_<kind>.fbx    vịt: normal, heavy, bomb, zap, rocket, rainbow
+//   Assets/Resources/PropMeshes/Prop_<type>.fbx    khối: cookie, gold, glass, vase, soap, plates, bathbomb, ring, domino,
+//                                                  ice, crate, chest, tnt, stone, laser, screw, plank, pixel, boss
+//   Assets/Resources/BoardMeshes/Board.fbx         bồn tắm + vòi + xà phòng + bọt (Tub) và thảm (Rug)
+// Thiếu file nào thì phần đó tự quay về hình cũ trong Art.cs.
 //
-// Model giữ đúng cây mà GameController cần:  Duck_<kind> / Body / { BodyMesh, Eye, Eye, Spark? }
-// BodyMesh mang màu từng phần trong vertex color -> dùng shader Toon với _UseVC = 1 (giống Art.Bake),
-// nên KHÔNG gọi Art.Bake() cho vịt nạp từ FBX (Bake sẽ ghi đè vertex color bằng màu vật liệu).
+// Màu từng phần nằm trong vertex color -> dùng shader Toon với _UseVC = 1 (giống Art.Bake).
+// KHÔNG gọi Art.Bake() trên model nạp từ FBX (Bake ghi đè vertex color bằng màu vật liệu): kiểm tra bằng DuckMeshArt.IsMesh().
 public static class DuckMeshArt
 {
     // Nếu trong Unity vịt quay lưng về hướng bắn, đổi thành 180.
@@ -19,6 +21,13 @@ public static class DuckMeshArt
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { outlineReady.Clear(); mats.Clear(); }
 
+    // Mọi model nạp từ FBX có một con rỗng tên "__mesh" (đi theo khi GameController clone template),
+    // để biết mà bỏ qua Art.Bake
+    const string Marker = "__mesh";
+    public static bool IsMesh(Transform v) => v != null && v.Find(Marker) != null;
+    static void Mark(Transform root) => new GameObject(Marker).transform.SetParent(root, false);
+
+    // ------------------------------------------------------------------ vịt
     // true nếu dùng FBX; false nếu quay về Art.Duck (khi đó vẫn cần Art.Bake như cũ)
     public static bool TryDuck(Transform parent, string kind, float outline, out Transform root, out Transform ring)
     {
@@ -34,38 +43,121 @@ public static class DuckMeshArt
         float gloss = kind == "heavy" ? 0.95f : 0.85f;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             if (t.name.StartsWith("Eye")) t.name = "Eye";             // GameController tìm đúng tên "Eye" để chớp mắt
+        Dress(root, "duck_" + kind, gloss, outline, Color.white, kind == "rainbow" ? Color.white : new Color(1f, 0.83f, 0.3f));
 
-        foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            var mf = mr.GetComponent<MeshFilter>();
-            if (mr.name == "Spark")
-            {   // phần nhấp nháy (ngòi bom, lửa tên lửa, sao cầu vồng)
-                mr.sharedMaterial = Art.Mat(kind == "rainbow" ? Color.white : new Color(1f, 0.83f, 0.3f), 0.5f, 0, 2.5f, 0f);
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                continue;
-            }
-            bool body = mr.name == "BodyMesh";
-            if (body && mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, kind);
-            mr.sharedMaterial = VcMat(gloss, body ? outline : 0f);
-            if (!body) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; }
-        }
-
-        // vòng chọn dưới chân, giống Art.Duck
         ring = Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.02f, 0), new Vector3(1.45f, 0.01f, 1.45f),
                         Art.RingShared(new Color(0.37f, 0.9f, 0.37f, 0.75f)));
         ring.name = "Ring";
+        Mark(root);
         return true;
     }
 
-    // Toon + vertex color, cùng thông số với Art.BakedMat
-    static Material VcMat(float gloss, float outline)
+    // ------------------------------------------------------------------ khối
+    // Kích thước chuẩn lúc dựng trong Blender (đơn vị Unity) — phải khớp REF trong Blender/build_props.py
+    static readonly Dictionary<string, float> RoundRef = new Dictionary<string, float>
     {
-        string key = gloss + "|" + outline;
+        { "cookie", 0.64f }, { "gold", 0.64f }, { "glass", 0.64f }, { "soap", 0.64f }, { "ice", 0.64f }, { "laser", 0.64f },
+        { "vase", 0.68f }, { "plates", 0.68f }, { "bathbomb", 0.68f }, { "tnt", 0.68f },
+        { "ring", 0.80f }, { "screw", 0.48f }, { "boss", 2.32f },
+    };
+    static readonly Dictionary<string, Vector2> RectRef = new Dictionary<string, Vector2>
+    {
+        { "crate", new Vector2(0.72f, 0.72f) }, { "stone", new Vector2(0.72f, 0.72f) }, { "chest", new Vector2(1.0f, 0.8f) },
+        { "domino", new Vector2(0.2f, 0.64f) }, { "plank", new Vector2(2.0f, 0.68f) }, { "pixel", new Vector2(0.5f, 0.5f) },
+    };
+
+    // d = đường kính (khối tròn), w/h = kích thước (khối chữ nhật), đều theo đơn vị thế giới như Art.cs nhận
+    public static bool TryBlock(string type, float d, float w, float h, string dir, Color color, Transform parent, out Transform v)
+    {
+        v = null;
+        var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + type);
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, parent, false);
+        go.name = type;
+        v = go.transform;
+        v.localPosition = Vector3.zero; v.localRotation = Quaternion.identity; v.localScale = Vector3.one;
+
+        // scale các con trực tiếp (gốc giữ scale 1 vì GameController nhân thêm vào view.localScale)
+        Vector3 s = Vector3.one; var rot = Quaternion.identity;
+        if (RoundRef.TryGetValue(type, out var rd)) s = Vector3.one * (d / rd);
+        else if (RectRef.TryGetValue(type, out var rr))
+        {
+            if (type == "domino" && w > h) { rot = Quaternion.Euler(0, 90, 0); s = new Vector3(h / rr.x, 1, w / rr.y); }
+            else s = new Vector3(w / rr.x, 1, h / rr.y);
+        }
+        foreach (Transform c in v)
+        {
+            c.localPosition = rot * Vector3.Scale(c.localPosition, s);
+            c.localRotation = rot * c.localRotation;
+            c.localScale = Vector3.Scale(c.localScale, s);
+        }
+
+        float gloss = type == "screw" ? 0.9f : type == "chest" ? 0.7f : 0.4f;
+        var tint = type == "pixel" ? Color.Lerp(color, new Color(1f, 0.97f, 0.95f), 0.1f) : Color.white;
+        Dress(v, "prop_" + type, gloss, 0.0017f, tint, type == "bathbomb" ? Color.white : new Color(1f, 0.83f, 0.3f));
+
+        var arrow = v.Find("Arrow");
+        if (arrow != null && dir != "h") arrow.localRotation = Quaternion.Euler(0, 90, 0) * arrow.localRotation;
+        Mark(v);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ bàn chơi
+    // Bồn tắm + thảm. Đặt đúng tọa độ thế giới như GameController.BuildTub/BuildDecor (bồn 484 x 720 px, bo góc 46 px).
+    public static bool TryBoard(Transform world, float outline)
+    {
+        var prefab = Resources.Load<GameObject>("BoardMeshes/Board");
+        if (prefab == null) return false;
+        var go = Object.Instantiate(prefab, world, false);
+        go.name = "BoardMesh";
+        var t = go.transform; t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+        foreach (var mr in t.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mf = mr.GetComponent<MeshFilter>();
+            bool rug = mr.name == "Rug";
+            if (mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, "board_" + mr.name);
+            mr.sharedMaterial = VcMat(rug ? 0.2f : 0.85f, outline, Color.white, false);
+            if (rug) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            if (App.Mobile) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; }
+        }
+        Mark(t);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ chung
+    static void Dress(Transform root, string key, float gloss, float outline, Color tint, Color sparkCol)
+    {
+        foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mf = mr.GetComponent<MeshFilter>();
+            switch (mr.name)
+            {
+                case "Spark":
+                    mr.sharedMaterial = Art.Mat(sparkCol, 0.5f, 0, 2.5f, 0f); NoShadow(mr); continue;
+                case "Glow":
+                    mr.sharedMaterial = Art.Mat(new Color(0.545f, 0.36f, 1f), 1f, 0, 1.2f); NoShadow(mr); continue;
+                case "Arrow":
+                    mr.sharedMaterial = Art.Mat(Color.white, 0.6f, 0, 1f); NoShadow(mr); continue;
+                case "IceShell":
+                    mr.sharedMaterial = Art.FadeShared(new Color(0.8f, 0.95f, 1f, 0.62f)); NoShadow(mr); continue;
+            }
+            bool main = mr.name == "BodyMesh" || mr.name == "Mesh" || mr.name.StartsWith("Plate");
+            if (main && mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, key + "_" + mr.name);
+            mr.sharedMaterial = VcMat(gloss, main ? outline : 0f, tint, true);
+            if (!main || App.Mobile) NoShadow(mr);
+        }
+    }
+    static void NoShadow(Renderer r) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
+
+    // Toon + vertex color, cùng thông số với Art.BakedMat. tint nhân vào vertex color (dùng cho ô pixel).
+    static Material VcMat(float gloss, float outline, Color tint, bool ground)
+    {
+        string key = gloss + "|" + outline + "|" + ColorUtility.ToHtmlStringRGBA(tint) + "|" + ground;
         if (mats.TryGetValue(key, out var m) && m != null) return m;
         var holder = Resources.Load<Material>(outline > 0f ? "ToonMat" : "ToonFlatMat");
         var sh = holder != null ? holder.shader : Shader.Find(outline > 0f ? "DuckSmash/Toon" : "DuckSmash/ToonFlat");
-        m = new Material(sh) { color = Color.white, enableInstancing = true };
-        m.SetFloat("_UseVC", 1); m.SetFloat("_Gloss", gloss); m.SetFloat("_Outline", outline); m.SetFloat("_Ground", 1);
+        m = new Material(sh) { color = tint, enableInstancing = true };
+        m.SetFloat("_UseVC", 1); m.SetFloat("_Gloss", gloss); m.SetFloat("_Outline", outline); m.SetFloat("_Ground", ground ? 1 : 0);
         m.SetColor("_OutlineColor", new Color(0.33f, 0.24f, 0.42f)); m.SetColor("_ShadowTint", new Color(0.74f, 0.72f, 0.88f));
         if (outline <= 0f) m.EnableKeyword("NO_OUTLINE");
         mats[key] = m;
@@ -73,9 +165,9 @@ public static class DuckMeshArt
     }
 
     // Shader Toon đọc pháp tuyến đã làm mượt cho viền ở uv3.xyz và cờ bật viền ở uv3.w (xem Art.SmoothOutlineNormals)
-    static Mesh WithOutlineNormals(Mesh src, string kind)
+    static Mesh WithOutlineNormals(Mesh src, string key)
     {
-        if (outlineReady.TryGetValue(kind, out var cached) && cached != null) return cached;
+        if (outlineReady.TryGetValue(key, out var cached) && cached != null) return cached;
         var mesh = Object.Instantiate(src); mesh.name = src.name + "_outline";
         var verts = mesh.vertices; var norms = mesh.normals;
         var sum = new Dictionary<Vector3Int, Vector3>();
@@ -88,7 +180,7 @@ public static class DuckMeshArt
             uv.Add(new Vector4(n.x, n.y, n.z, 1f));
         }
         mesh.SetUVs(3, uv);
-        outlineReady[kind] = mesh;
+        outlineReady[key] = mesh;
         return mesh;
     }
 }

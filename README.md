@@ -1,37 +1,64 @@
-# Duck Smash – Mesh vịt
+# Duck Smash – Mesh 3D
 
-Bộ model 3D cho 6 loại vịt của [Duck Smash](https://github.com/DylanAnatole/ducksmash). Tất cả được sinh tự động bằng Blender từ script `Blender/build_ducks.py`, không có bước dựng tay nào.
+Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 loại vịt, 19 loại khối và bàn chơi (bồn tắm + thảm). Toàn bộ được sinh tự động bằng Blender từ các script trong `Blender/`, không có bước dựng tay nào.
+
+![Bàn chơi nhìn từ góc camera trong game](Previews/board_ingame.png)
 
 ![Bộ vịt](Previews/lineup.png)
 
-![Góc camera trong game](Previews/ingame_angle.png)
+![Các khối](Previews/props.png)
 
 ## Có gì trong repo
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `Models/FBX/Duck_<kind>.fbx` | Model cho Unity: `normal`, `heavy`, `bomb`, `zap`, `rocket`, `rainbow` |
-| `Models/GLB/Duck_<kind>.glb` | Cùng model ở dạng glTF (Godot, three.js, web) |
-| `Blender/build_ducks.py` | Script sinh toàn bộ model, xuất file và render preview |
-| `Blender/ducks.blend` | Cả bộ trong một file Blender để chỉnh tay |
-| `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên cơ chế chớp mắt, nhấp nháy và viền toon |
+| `Models/FBX/Duck_<kind>.fbx` | Vịt: `normal`, `heavy`, `bomb`, `zap`, `rocket`, `rainbow` |
+| `Models/FBX/Props/Prop_<type>.fbx` | Khối: `cookie`, `gold`, `glass`, `vase`, `soap`, `plates`, `bathbomb`, `ring`, `domino`, `ice`, `crate`, `chest`, `tnt`, `stone`, `laser`, `screw`, `plank`, `pixel`, `boss` |
+| `Models/FBX/Board/Board.fbx` | Bàn chơi: `Tub` (bồn sứ, viền pastel, vòi chrome, núm nóng/lạnh, đĩa xà phòng, bọt ở 4 góc) và `Rug` (thảm) |
+| `Models/GLB/` | Cùng các model ở dạng glTF (Godot, three.js, web) |
+| `Blender/build_ducks.py`, `Blender/build_props.py` | Script sinh model, xuất file và render preview |
+| `Blender/ducks.blend`, `Blender/props.blend` | File Blender để chỉnh tay |
+| `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
 | `Previews/` | Ảnh render |
 
-## Thông số model
+## Quy ước chung
 
-- Đơn vị Unity, đường kính thân khoảng 1. Gốc tọa độ ở đáy giữa (mặt nước). Vịt quay mặt về +Z, giống `Art.Duck()`.
-- Cây đối tượng: `Duck_<kind> / Body / { BodyMesh, Eye_L, Eye_R, Spark? }`
-  - `BodyMesh`: một mesh liền khối (thân, đầu, đuôi được voxel-remesh nên không có đường nối), màu từng phần nằm trong vertex color sRGB, đúng mã hex trong `Art.cs`. Có UV để sau này gắn texture.
-  - `Eye_L`, `Eye_R`: pivot ở tâm mắt, nên game scale trục Y là chớp mắt được.
-  - `Spark`: phần nhấp nháy (ngòi bom, lửa tên lửa, sao cầu vồng).
-- Số tam giác của `BodyMesh`: normal 3.568 · heavy 4.904 · bomb 3.796 · zap 3.714 · rocket 4.522 · rainbow 3.988. Mỗi mắt thêm 464.
+- Đơn vị Unity, trục Y hướng lên, mặt trước là +Z, gốc tọa độ ở đáy (mặt nước), đúng như `Art.cs`.
+- Màu từng phần nằm trong **vertex color** (sRGB, đúng mã hex trong `Art.cs`), vẽ bằng shader `DuckSmash/Toon` với `_UseVC = 1`. Mỗi loại chỉ cần một vật liệu, nên vẫn instancing được.
+- Các phần game cần tìm theo tên được giữ đúng tên:
+
+| Model | Con trực tiếp |
+| --- | --- |
+| Vịt | `Body / { BodyMesh, Eye_L, Eye_R, Spark? }` (script đổi `Eye_L`/`Eye_R` thành `Eye`) |
+| Khối | `Mesh`, cộng tùy loại: `Spark` (gold, bathbomb, tnt), `IceShell` (ice), `Glow` + `Arrow` (laser), `Plate1..3` (plates) |
+| Bàn chơi | `Tub`, `Rug` |
+
+- Khối được dựng ở kích thước chuẩn của màn chơi (r16 = 0,64; r17 = 0,68; ring r20 = 0,8; screw r12 = 0,48; boss r58 = 2,32; crate/stone 0,72 × 0,72; chest 1,0 × 0,8; domino 0,2 × 0,64; plank 2,0 × 0,68; pixel 0,5). `DuckMeshArt.TryBlock` tự scale theo kích thước thật. Domino nằm ngang được xoay 90°, mũi tên laser dọc cũng được xoay.
+- Ô `pixel` có màu trắng, được nhân với màu ô trong vật liệu, nên một mesh dùng chung cho mọi màu.
+
+### Số tam giác
+
+| Loại | Tam giác |
+| --- | --- |
+| Vịt (`BodyMesh`) | 3.568–4.904, mỗi mắt 464 |
+| cookie · gold · glass · vase | 704 · 520 · 860 · 600 |
+| soap · plates (3 đĩa) · bathbomb · ring | 1.140 · 1.152 · 1.980 · 1.356 |
+| domino · ice · crate · chest | 500 · 1.028 · 980 · 1.044 |
+| tnt · stone · laser · screw | 1.244 · 1.328 · 2.044 · 308 |
+| plank · pixel · boss | 432 · 308 · 2.824 |
+| Bàn chơi: Tub · Rug | 8.592 · 2.240 |
 
 ## Đưa vào game (Unity)
 
-1. Chép `Models/FBX/*.fbx` vào `Assets/Resources/DuckMeshes/`.
-2. Trong Import Settings của các FBX: tab **Model** bật *Read/Write*. Tab **Materials** chọn *Material Creation Mode: None* (script tự gán vật liệu Toon).
+1. Chép file FBX vào `Assets/Resources/`:
+   - `Models/FBX/Duck_*.fbx` vào `Assets/Resources/DuckMeshes/`
+   - `Models/FBX/Props/*.fbx` vào `Assets/Resources/PropMeshes/`
+   - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
+2. Import Settings của các FBX: tab **Model** bật *Read/Write*. Tab **Materials** chọn *Material Creation Mode: None*.
 3. Chép `Unity/DuckMeshArt.cs` vào `Assets/Scripts/`.
-4. Trong `GameController.cs` (khoảng dòng 721), thay 2 dòng tạo vịt:
+4. Sửa `GameController.cs` ở 4 chỗ dưới đây.
+
+**Vịt** (`BuildDuckView`, khoảng dòng 721). Thay:
 
 ```csharp
 var v = Art.Duck(parent, kind, out _);
@@ -45,9 +72,43 @@ if (!DuckMeshArt.TryDuck(parent, kind, OUTLINE_W, out var v, out _))
     Art.Bake(v.Find("Body"), "duck_" + kind, kind == "heavy" ? 0.95f : 0.85f, OUTLINE_W, App.Mobile ? new[] { "Spark" } : new[] { "Spark", "Eye" });
 ```
 
-Thiếu file FBX nào thì loại vịt đó tự quay về vịt ghép khối cầu như cũ.
+**Khối** (`BuildBlockArt`, khoảng dòng 606). Thêm ngay sau dòng `float d = b.r * 2 * K; Transform v = null;`:
 
-Nếu vịt quay lưng về hướng bắn, đổi `ForwardFixY` trong `DuckMeshArt.cs` thành `180`. Các model chưa được mở thử trong Unity, nên cần kiểm tra hướng này ở lần chạy đầu.
+```csharp
+if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.color, parent, out v)) return v;
+```
+
+**Bỏ Bake cho khối FBX** (`MakeViewInner`, khoảng dòng 648). Bọc 3 dòng `Art.Bake(...)` và vòng lặp `Plate`:
+
+```csharp
+if (!DuckMeshArt.IsMesh(v))
+{
+    Art.Bake(v, key, gloss, outline, "Spark", "IceShell", "Arrow", "Glow", "Plate1", "Plate2", "Plate3");
+    if (b.type == "plates")
+        for (int i = 1; i <= 3; i++) { var pc = v.Find("Plate" + i); if (pc) Art.Bake(pc, "plate_" + Mathf.RoundToInt(b.r * 2), 0.9f, OUTLINE_W); }
+}
+```
+
+**Bàn chơi** (`BuildTub`, khoảng dòng 465–527). Giữ nguyên sàn gạch, bóng dưới bồn, mặt nước và lớp nước sâu; chỉ bỏ qua phần bồn sứ khi đã có `Board.fbx`:
+
+1. Ngay dưới dòng `// tub base (white porcelain)`, thêm:
+
+   ```csharp
+   bool meshBoard = DuckMeshArt.TryBoard(world, OUTLINE_W);
+   ```
+
+2. Thêm `if (!meshBoard)` trước dòng `Art.Prim(PrimitiveType.Cube, world, new Vector3(0, -0.2f, 0), ...)` (đế bồn).
+3. Bọc toàn bộ đoạn từ `// rim walls` đến hết dòng `// soap bar on the right rim` (và dòng `Art.Prim(PrimitiveType.Capsule, ...)` ngay sau nó) trong `if (!meshBoard) { ... }`.
+
+Đầu hàm `BuildDecor`, ngay sau dòng `float top = ..., bottom = ...;`, thêm:
+
+```csharp
+if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; return; }   // thảm đã có trong Board.fbx
+```
+
+Thiếu file FBX nào thì phần đó tự quay về hình cũ trong `Art.cs`.
+
+**Chưa kiểm tra trong Unity:** các model mới được kiểm tra bằng cách nạp lại vào Blender và render, chưa được mở trong Unity. Ở lần chạy đầu cần xem hướng vịt (nếu quay lưng, đổi `ForwardFixY` thành `180`) và vị trí bồn khớp với vùng nước.
 
 ## Sinh lại hoặc chỉnh model
 
@@ -59,11 +120,15 @@ pip install bpy==5.3.0
 python Blender/build_ducks.py
 ```
 
-Thêm `--no-render` để chỉ xuất model, không render preview (render mất khoảng 2 phút trên CPU).
+```bash
+python Blender/build_props.py
+```
+
+Thêm `--no-render` để chỉ xuất model, không render preview (mỗi script render mất khoảng 2 phút trên CPU).
 
 Muốn đổi thì sửa trong script:
 
-- Màu: bảng `BODY`, `BEAK`, `GOLD`... (đang lấy đúng mã hex trong `Art.cs`).
-- Dáng thân: danh sách khối trong `build_shell()`.
-- Phụ kiện: các hàm `acc_<kind>()`.
-- Độ chi tiết: `BODY_TRIS`.
+- Màu: các hằng màu ở đầu mỗi script (lấy đúng mã hex trong `Art.cs`).
+- Dáng vịt: `build_shell()`; phụ kiện: `acc_<kind>()`.
+- Từng khối: hàm `b_<type>()` trong `build_props.py`; kích thước chuẩn: `REF` (phải khớp `RoundRef`/`RectRef` trong `DuckMeshArt.cs`).
+- Bàn chơi: `build_tub()`, `build_rug()`; kích thước bồn lấy từ `TW`, `TH`, `TR` của `GameController`.

@@ -27,7 +27,7 @@ OUT_PREV = os.path.join(ROOT, "Previews")
 for d in (OUT_FBX, OUT_GLB, OUT_PREV):
     os.makedirs(d, exist_ok=True)
 
-RENDER = "--no-render" not in sys.argv
+RENDER = "--no-render" not in sys.argv and __name__ == "__main__"
 
 
 # ---------------------------------------------------------------- helpers
@@ -445,4 +445,5 @@ def main():
         render_previews(roots)
 
 
-main()
+if __name__ == "__main__":
+    main()
