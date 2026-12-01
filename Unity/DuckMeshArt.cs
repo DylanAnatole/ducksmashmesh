@@ -107,6 +107,7 @@ public static class DuckMeshArt
         var arrow = v.Find("Arrow");
         if (arrow != null && dir != "h") arrow.localRotation = Quaternion.Euler(0, 90, 0) * arrow.localRotation;
         Mark(v);
+        v.gameObject.AddComponent<PropIdle>().Kind = type;   // chuyển động nhẹ lúc đứng yên (xem PropIdle.cs)
         return true;
     }
 
@@ -148,6 +149,7 @@ public static class DuckMeshArt
         foreach (Transform c in v) { c.localPosition = rot * Vector3.Scale(c.localPosition, s); c.localRotation = rot * c.localRotation; c.localScale = Vector3.Scale(c.localScale, s); }
         Dress(v, "bumper", 0.8f, 0.0017f, Color.white, Color.white);
         Mark(v);
+        v.gameObject.AddComponent<PropIdle>().Kind = "bumper";
         return true;
     }
 

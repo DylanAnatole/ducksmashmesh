@@ -30,12 +30,14 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
 | `Blender/render_game.py` | Render kiểu game: `Previews/game_view.png` (màn mẫu 1080 × 1920), với `--thumbs` thêm `Previews/thumbs_toon/` và `Previews/catalog_toon.png` |
 | `Blender/ducks.blend`, `Blender/props.blend` | File Blender để chỉnh tay |
 | `Unity/DuckMeshArt.cs` | Nạp FBX vào game, giữ nguyên chớp mắt, nhấp nháy, vỡ băng, hất đĩa và viền toon |
+| `Unity/PropIdle.cs` | Chuyển động nhẹ lúc khối đứng yên (tự gắn khi nạp khối từ FBX) |
 | `Previews/` | Ảnh render |
 
 ## Quy ước chung
 
 - Đơn vị Unity, trục Y hướng lên, mặt trước là +Z, gốc tọa độ ở đáy (mặt nước), đúng như `Art.cs`.
 - Màu từng phần nằm trong **vertex color** (sRGB), vẽ bằng shader `DuckSmash/Toon` với `_UseVC = 1`. Mỗi loại chỉ cần một vật liệu, nên vẫn instancing được.
+- Màu các khối được làm **sống động hơn**: bảng màu tươi hơn (bánh quy vàng nâu, chai xanh lá tươi, bình san hô, xà phòng hồng đỏ, gỗ ấm), cộng một bước `vibrance()` tăng bão hòa ~15% và làm đỉnh sáng nhẹ, chân đậm nhẹ. Ô `pixel`, vành cống và mảnh vỡ giữ màu trắng vì game nhân màu vào.
 - Vertex color đã được **nướng sẵn ambient occlusion** (khe giữa đầu và thân, dưới cánh, quanh mắt, chân phụ kiện tối đi tối đa ~40%). Shader Toon của game không có AO, nên phần này làm vật có chiều sâu mà không tốn gì lúc chạy.
 - **Cờ viền mực theo từng phần** nằm ở UV thứ hai `OutlineFlag` (u = 1 có viền, 0 không), tính giống `Art.Bake`: phần nhỏ hơn 22% kích thước phần lớn nhất (mắt, chấm, đinh, ngòi nổ...) không có viền. `DuckMeshArt` đọc cờ này vào `uv3.w` cho shader.
 - **Màu thân vịt theo icon vẽ tay** trong `Assets/Resources/Art/duck_<kind>.png` (lấy mẫu vùng thân, chỉnh nhẹ cho shader Toon), để model 3D khớp với icon trên giao diện: normal `ffd83c`, heavy `9fb0c4` (thép), bomb `f24b45`, zap `7ccdf2`, rocket `fca244`, rainbow `c79bea` (tím lavender, bảng cũ trong `Art.cs` là `fff1fa` gần trắng). Màu khối và bàn chơi giữ đúng mã trong `Art.cs`.
@@ -74,7 +76,7 @@ Bộ model 3D cho [Duck Smash](https://github.com/DylanAnatole/ducksmash): 6 lo�
    - `Models/FBX/Board/Board.fbx` vào `Assets/Resources/BoardMeshes/`
    - `Models/FBX/Extras/*.fbx` vào `Assets/Resources/ExtraMeshes/`
 2. Import Settings của các FBX: tab **Model** bật *Read/Write* (cần để đọc cờ viền và tính pháp tuyến viền lúc chạy). Tab **Materials** chọn *Material Creation Mode: None*.
-3. Chép `Unity/DuckMeshArt.cs` vào `Assets/Scripts/`.
+3. Chép `Unity/DuckMeshArt.cs` và `Unity/PropIdle.cs` vào `Assets/Scripts/`.
 4. Sửa `GameController.cs` ở 4 chỗ dưới đây, cộng các chỗ cho mesh phụ ở mục sau nếu muốn dùng.
 
 **Vịt** (`BuildDuckView`, khoảng dòng 721). Thay:
@@ -124,6 +126,24 @@ if (!DuckMeshArt.IsMesh(v))
 ```csharp
 if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; DuckMeshArt.TryShelf(world); return; }   // thảm đã có trong Board.fbx; kệ trang trí là tùy chọn
 ```
+
+### Animation lúc đứng yên (`PropIdle.cs`)
+
+`DuckMeshArt.TryBlock` / `TryBumper` tự gắn `PropIdle` vào mỗi khối. Chuyển động cố ý nhỏ, để bồn tắm trông sống mà không rối mắt:
+
+| Khối | Chuyển động |
+| --- | --- |
+| cookie, ice, soap, vase, glass, tnt, plates | Nhấp nhô ~1 cm và nghiêng ~1,5° như đang nổi |
+| gold | Xoay chậm (28°/giây) cho ánh kim lướt qua ngôi sao |
+| ring | Xoay rất chậm, nhấp nhô cao hơn |
+| bathbomb | Phập phồng nhỏ như đang sủi |
+| boss | "Thở": phồng dẹt chậm |
+| pixel | Gợn sóng rất nhẹ theo vị trí ô |
+| bumper | Phồng nhẹ |
+| Spark / Glow / Arrow | Tia lửa nhấp nháy, quả cầu laser phập phồng, mũi tên nhấp nhô |
+| crate, chest, stone, domino, plank, screw | Đứng yên (vật nặng, cấu trúc) |
+
+Mỗi khối lệch pha theo vị trí, nên một hàng bánh quy nhấp nhô như gợn sóng chứ không đồng loạt. Script chỉ động vào các phần con, không động vào gốc `b.view`, nên không ảnh hưởng vị trí, scale hay hiệu ứng vỡ của game, và bỏ qua bóng `Contact`. Tắt toàn bộ bằng `PropIdle.Enabled = false;`.
 
 ### Mesh phụ (tùy chọn)
 

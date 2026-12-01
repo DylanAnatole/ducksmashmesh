@@ -46,10 +46,10 @@ REF = {
 
 # palette (Art.cs)
 BEAK = hexc("ff9a1f")
-COOKIE_TOP, COOKIE_SIDE, CHIP = hexc("f4b25e"), hexc("d98a3a"), hexc("6b3a1a")
-WOOD, WOOD_DARK, WOOD_LIGHT = hexc("c98f55"), hexc("8e5b2c"), hexc("e2ae72")
-GOLD, RED, PURPLE = hexc("ffd34d"), hexc("ff5a4f"), hexc("8b5cff")
-STONE, STONE_DARK = hexc("8c94ad"), hexc("6d7590")
+COOKIE_TOP, COOKIE_SIDE, CHIP = hexc("ffbe5c"), hexc("e6913a"), hexc("5a2a12")
+WOOD, WOOD_DARK, WOOD_LIGHT = hexc("d99a5a"), hexc("94592a"), hexc("f0bb78")
+GOLD, RED, PURPLE = hexc("ffd34d"), hexc("ff4f4f"), hexc("8b5cff")
+STONE, STONE_DARK = hexc("9aa5c6"), hexc("6f7aa0")
 WHITE = (1.0, 1.0, 1.0)
 EYE_INK = hexc("231a33")
 
@@ -175,6 +175,26 @@ def blob_remesh(ob, voxel, smooth_iter=8, noise=0.0, seed=0):
     D.modifier_apply(ob, "SMOOTH", factor=0.7, iterations=smooth_iter)
 
 
+def vibrance(ob, sat=1.15, top=1.06, bottom=0.94):
+    """Màu sống động hơn: tăng bão hòa (màu gần trắng gần như không đổi) + đỉnh sáng nhẹ, chân đậm nhẹ.
+    Làm trên vertex color trước khi nướng AO."""
+    import colorsys
+    me = ob.data
+    col = me.color_attributes.get("Col")
+    if col is None or not me.vertices:
+        return
+    zs = [v.co.z for v in me.vertices]
+    z0, z1 = min(zs), max(zs)
+    for li, d in enumerate(col.data):
+        t = (me.vertices[me.loops[li].vertex_index].co.z - z0) / max(1e-6, z1 - z0)
+        r, g, b = (max(0.0, x) ** (1 / 2.2) for x in d.color[:3])
+        h, s_, v = colorsys.rgb_to_hsv(r, g, b)
+        s_ = min(1.0, s_ * sat)
+        v = min(1.0, v * (bottom + (top - bottom) * t))
+        r, g, b = colorsys.hsv_to_rgb(h, s_, v)
+        d.color = (r ** 2.2, g ** 2.2, b ** 2.2, 1.0)
+
+
 def decimate_to(ob, tris):
     r = min(1.0, tris / max(1, D.tri_count(ob)))
     if r < 1:
@@ -219,7 +239,7 @@ def b_gold():
 
 def b_glass():
     d = REF["glass"]
-    g, dark = hexc("4cc46e"), hexc("2f9a52")
+    g, dark = hexc("35d07a"), hexc("1f9e5a")
     prof = [(0, 0.0), (d * 0.34, 0.0), (d * 0.37, 0.04), (d * 0.37, 0.42), (d * 0.33, 0.56), (d * 0.2, 0.66),
             (d * 0.14, 0.72), (d * 0.14, 0.84), (d * 0.17, 0.86), (d * 0.17, 0.92), (d * 0.12, 0.93), (0, 0.93)]
     bottle = lathe("bottle", prof, seg=28, fn=lambda co: dark if co.z < 0.26 or co.z > 0.85 else g)
@@ -230,7 +250,7 @@ def b_glass():
 
 def b_vase():
     d = REF["vase"]
-    c = hexc("ff7d5a")
+    c = hexc("ff8a5c")   # cam san hô: tách khỏi đỏ của xà phòng / TNT
     prof = [(0, 0.0), (d * 0.28, 0.0), (d * 0.4, 0.08), (d * 0.46, 0.28), (d * 0.42, 0.5), (d * 0.24, 0.62),
             (d * 0.18, 0.7), (d * 0.22, 0.78), (d * 0.27, 0.8), (d * 0.22, 0.81), (d * 0.15, 0.74), (0, 0.72)]
     vase = lathe("vase", prof, seg=30, fn=lambda co: WHITE if 0.31 < co.z < 0.37 else c)
@@ -240,7 +260,7 @@ def b_vase():
 def b_soap():
     d = REF["soap"]
     bar = rbox("bar", (0, 0.12, 0), (d * 0.92, 0.2, d * 0.64), bevel=0.07, seg=4,
-               fn=height_fn(hexc("f2484a"), hexc("ff7272"), 0.05, 0.22))
+               fn=height_fn(hexc("ff4f6e"), hexc("ff8597"), 0.05, 0.22))
     rnd = random.Random(4)
     foam = [ell(f"foam{i}", (rnd.uniform(-0.2, 0.2) * d, 0.24 + rnd.uniform(0, 0.04), rnd.uniform(-0.12, 0.12) * d),
                 (s * d,) * 3, seg=12, ring=8, color=WHITE) for i, s in enumerate((0.3, 0.24, 0.2, 0.16, 0.12))]
@@ -250,7 +270,7 @@ def b_soap():
 def plate(i, d):
     prof = [(0, 0.0), (d * 0.3, 0.0), (d * 0.34, 0.012), (d * 0.47, 0.04), (d * 0.495, 0.055), (d * 0.48, 0.065),
             (d * 0.43, 0.056), (d * 0.39, 0.048), (d * 0.34, 0.035), (0, 0.03)]
-    rim = hexc("2f7bf0")
+    rim = hexc("3d8bff")
     p = lathe(f"Plate{i}", prof, seg=32, fn=lambda co: rim if 0.38 * d < Vector((co.x, co.y)).length < 0.44 * d and co.z > 0.045 else hexc("fbfaff"))
     p.location = U(0, 0.02 + i * 0.1, 0)
     return p
@@ -266,7 +286,7 @@ def b_bathbomb():
     ball = ell("ball", (0, 0.3, 0), (d * 0.92, d * 0.85, d * 0.92), seg=24, ring=14)
     blob_remesh(ball, 0.012, smooth_iter=4, noise=0.02, seed=3)
     decimate_to(ball, 1400)
-    finish(ball, fn=lambda co: hexc("b79bff") if math.sin(co.x * 40) * math.sin(co.y * 40) * math.sin(co.z * 40) > 0.6 else hexc("8a5cf0"))
+    finish(ball, fn=lambda co: hexc("c9a8ff") if math.sin(co.x * 40) * math.sin(co.y * 40) * math.sin(co.z * 40) > 0.6 else hexc("9a63ff"))
     dots = []
     for i in range(6):
         a = i / 6 * math.tau
@@ -278,7 +298,7 @@ def b_bathbomb():
 
 def b_ring():
     d = REF["ring"]
-    red = hexc("f2484a")
+    red = hexc("ff4a55")
 
     def stripes(co):
         a = math.atan2(co.y, co.x)
@@ -333,8 +353,8 @@ def b_crate():
 def b_chest():
     w, h = REF["chest"]
     gold = GOLD
-    body = rbox("base", (0, 0.24, 0), (w, 0.48, h), bevel=0.04, color=hexc("c7782a"))
-    lid = cyl("lid", (0, 0.48, 0), h * 1.0, w * 0.98, rot=(0, 0, 90), seg=28, color=hexc("e08e36"))
+    body = rbox("base", (0, 0.24, 0), (w, 0.48, h), bevel=0.04, color=hexc("d9852b"))
+    lid = cyl("lid", (0, 0.48, 0), h * 1.0, w * 0.98, rot=(0, 0, 90), seg=28, color=hexc("f29d3a"))
     cut = rbox("cut", (0, 0.24, 0), (w * 1.2, 0.48, h * 1.2), bevel=0.0)
     boolean(lid, cut)
     squash_y(lid, 0.48, 0.8)
@@ -387,7 +407,7 @@ def b_stone():
 def b_laser():
     d = REF["laser"]
     base = lathe("base", [(0, 0), (d * 0.48, 0), (d * 0.5, 0.04), (d * 0.5, 0.12), (d * 0.44, 0.16), (d * 0.3, 0.17), (0, 0.17)],
-                 seg=28, color=hexc("4b2fa8"))
+                 seg=28, color=hexc("5a3ad6"))
     collar = torus("collar", (0, 0.17, 0), d * 0.3, 0.03, seg=24, mseg=8, color=hexc("c8b8ff"))
     glow = ell("Glow", (0, 0.32, 0), (d * 0.7,) * 3, seg=20, ring=12, color=PURPLE)
     arrow_parts = [rbox("shaft", (0, 0.62, 0), (d * 0.95, 0.05, 0.07), bevel=0.015, color=WHITE)]
@@ -477,11 +497,14 @@ def build_block(kind):
         D.tag_outline(parts)
         mesh = join(parts, "Mesh")
         D.smooth_shade(mesh, 45)
+        if kind != "pixel":   # ô pixel trắng, nhân màu ô trong game
+            vibrance(mesh)
         D.bake_ao(mesh, distance=AO_DIST.get(kind, 0.12))
         mesh.parent = root
     for k in kept:
         if k.name.startswith("Plate"):
             D.tag_outline([k])
+            vibrance(k, top=1.03, bottom=0.97)
             D.bake_ao(k, distance=0.05)
         D.smooth_shade(k, 45)
         if k.name != "Spark" and not k.name.startswith("Plate"):

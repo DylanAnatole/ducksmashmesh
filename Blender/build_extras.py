@@ -202,6 +202,8 @@ def build(name, fn, prefix):
         D.tag_outline(parts)
         m = join(parts, "Mesh")
         D.smooth_shade(m, 40)
+        if name not in ("drain", "debris"):   # vành cống và mảnh vỡ trắng, game nhân màu vào
+            P.vibrance(m)
         D.bake_ao(m, distance=0.25 if name == "shelf" else 0.1)
         m.parent = root
     for k in kept:
