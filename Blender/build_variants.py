@@ -477,6 +477,19 @@ def b_pebbles():
     return stones, []
 
 
+def b_geode():
+    """Đá hốc tinh thể: tảng đá xám tròn, trên đỉnh mọc chùm tinh thể tím nhạt."""
+    w, h = P.REF["stone"]
+    lo, hi = P.STONE_DARK, lerp(P.STONE, WHITE, 0.2)
+    rock = ell("rock", (0, 0.2, 0), (w * 0.98, 0.4, h * 0.9), seg=24, ring=12)
+    P.finish(rock, fn=lambda co: lerp(lo, hi, min(1, max(0, (co.z - 0.02) / 0.4))), angle=40)
+    xs = []
+    for i, (x, z, ht, tilt, yaw) in enumerate(((0, 0, 0.22, 0, 0), (0.1, 0.03, 0.16, 26, 30), (-0.09, 0.05, 0.15, 24, 150), (0.02, -0.1, 0.14, 28, 260), (-0.06, -0.06, 0.11, 30, 210))):
+        c = cone(f"xtal{i}", (x, 0.38 + ht * 0.4, z), 0.075, 0.035, ht, rot=(tilt, yaw, 0), seg=6, color=lerp(hexc("b48cff"), hexc("e4d6ff"), i / 5))
+        xs.append(c)
+    return [rock] + xs, []
+
+
 # ---------------------------------------------------------------- giỏ mây (thay thùng gỗ: cùng tông gỗ, nứt dần theo máu)
 def b_basket():
     w, h = P.REF["crate"]
@@ -510,6 +523,28 @@ def b_donutring():
         r_ = dr * 0.33 + rnd.uniform(-0.06, 0.06)
         spr.append(rbox(f"spr{i}", (math.cos(a_) * r_, 0.27, math.sin(a_) * r_), (0.07, 0.025, 0.025), bevel=0.0, rot=(0, rnd.uniform(0, 180), 0), color=cols[i % 4]))
     return [tor] + spr, []
+
+
+def b_lifebuoy():
+    """Phao cứu sinh: 4 sọc đỏ / 4 sọc trắng, dây thừng vàng nhạt quấn 4 chỗ."""
+    dr = 0.80
+    red = hexc("ff4f5e")
+    tor = torus("ring", (0, 0.13, 0), dr * 0.33, dr * 0.16, seg=40, mseg=12,
+                fn=lambda co: red if int((math.atan2(co.y, co.x) + math.pi) / (math.tau / 8)) % 2 == 0 else WHITE)
+    tor.scale.z = 0.85
+    D.apply_tf(tor)
+    ropes = []
+    for i in range(4):
+        a_ = (i + 0.5) / 4 * math.tau + math.pi / 8
+        rp = torus(f"rope{i}", (0, 0, 0), dr * 0.16, 0.022, seg=16, mseg=6, color=hexc("f2dca0"))
+        rp.rotation_euler = D.UE(0, 0, 90)
+        D.apply_tf(rp)
+        rp.rotation_euler = D.UE(0, -math.degrees(a_), 0)
+        D.apply_tf(rp)
+        rp.location = D.U(math.cos(a_) * dr * 0.33, 0.13, math.sin(a_) * dr * 0.33)
+        D.apply_tf(rp)
+        ropes.append(rp)
+    return [tor] + ropes, []
 
 
 def b_flamingoring():
@@ -584,6 +619,7 @@ VARIANTS = {
     "stone_v1": (b_pebbles, 0, None),
     "stone_v2": (b_mossrock, 0, None),
     "stone_v3": (b_cairn, 0, None),
+    "stone_v4": (b_geode, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
@@ -591,6 +627,7 @@ VARIANTS = {
     "ring_v1": (b_duckring, 0, None),
     "ring_v2": (b_donutring, 0, None),
     "ring_v3": (b_flamingoring, 0, None),
+    "ring_v4": (b_lifebuoy, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "bathbomb_v3": (b_bubblebomb, 8, hexc("e4d6ff")),
     "bathbomb_v4": (b_cloudbomb, 8, hexc("e4e0ff")),
