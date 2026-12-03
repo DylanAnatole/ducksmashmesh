@@ -201,6 +201,17 @@ def b_starbomb():
 
 
 # ---------------------------------------------------------------- bánh donut (thay bánh quy: cùng tông bột nâu vàng)
+# ---------------------------------------------------------------- macaron (bánh quy thứ 2: hai vỏ pastel + nhân kem)
+def b_macaron():
+    dc = 0.74
+    shell = hexc("ffb3c9")
+    bot = ell("bot", (0, 0.1, 0), (dc * 0.48, 0.1, dc * 0.48), seg=24, ring=10, color=shell)
+    foot = cyl("foot", (0, 0.13, 0), dc * 0.47, 0.05, seg=24, color=hexc("ff9ab8"))
+    cream = cyl("cream", (0, 0.2, 0), dc * 0.43, 0.08, seg=24, color=hexc("fff4e6"))
+    top = ell("top", (0, 0.3, 0), (dc * 0.48, 0.13, dc * 0.48), seg=24, ring=12, color=shell)
+    return [bot, foot, cream, top], []
+
+
 def b_donut():
     dc = 0.64
     dough = torus("dough", (0, 0.14, 0), dc * 0.3, dc * 0.17, seg=24, mseg=10, fn=height_fn(hexc("d98a3a"), hexc("f0b066"), 0.05, 0.2))
@@ -296,6 +307,7 @@ VARIANTS = {
     "plates_v1": (b_bowls, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
+    "cookie_v2": (b_macaron, 0, None),
     "stone_v1": (b_pebbles, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "ring_v1": (b_duckring, 0, None),
