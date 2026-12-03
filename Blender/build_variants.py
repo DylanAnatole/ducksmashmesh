@@ -211,6 +211,24 @@ def b_pebbles():
     return stones, []
 
 
+# ---------------------------------------------------------------- giỏ mây (thay thùng gỗ: cùng tông gỗ, nứt dần theo máu)
+def b_basket():
+    w, h = P.REF["crate"]
+    light, dark = P.WOOD_LIGHT, P.WOOD_DARK
+    body = rbox("basket", (0, 0.24, 0), (w * 0.92, 0.48, h * 0.92), bevel=0.08, seg=4, color=P.WOOD)
+    parts = [body]
+    for i, y in enumerate((0.1, 0.22, 0.34, 0.46)):   # woven bands around the sides, alternating tone
+        parts.append(rbox(f"band{i}", (0, y, 0), (w * 0.95, 0.07, h * 0.95), bevel=0.03, seg=2, color=light if i % 2 == 0 else dark))
+    t = 0.06
+    for i, (pos, size) in enumerate((((0, 0.5, h / 2 - t / 2), (w, 0.06, t)), ((0, 0.5, -h / 2 + t / 2), (w, 0.06, t)),
+                                     ((w / 2 - t / 2, 0.5, 0), (t, 0.06, h)), ((-w / 2 + t / 2, 0.5, 0), (t, 0.06, h)))):
+        parts.append(rbox(f"rim{i}", pos, size, bevel=0.02, seg=2, color=dark))
+    parts.append(rbox("inner", (0, 0.47, 0), (w * 0.82, 0.02, h * 0.82), bevel=0.0, color=hexc("7a4a22")))
+    parts.append(rbox("towel", (0.03, 0.53, -0.06), (w * 0.5, 0.12, h * 0.42), bevel=0.05, seg=3, rot=(0, 14, 0), color=hexc("7fd0f0")))
+    parts.append(rbox("towelStripe", (0.03, 0.595, -0.06), (w * 0.5, 0.01, 0.045), bevel=0.0, rot=(0, 14, 0), color=WHITE))
+    return parts, []
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
@@ -223,6 +241,7 @@ VARIANTS = {
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "stone_v1": (b_pebbles, 0, None),
+    "crate_v1": (b_basket, 8, hexc("f3cf98")),
 }
 
 
