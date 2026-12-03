@@ -200,6 +200,18 @@ def b_starbomb():
     return [star] + dots, [spark]
 
 
+# ---------------------------------------------------------------- khối gỗ chữ cái (thùng thứ 2: đồ chơi trẻ em, chữ "A" trên mặt)
+def b_toyblock():
+    w, h = P.REF["crate"]
+    body = rbox("body", (0, 0.3, 0), (w * 0.94, 0.6, h * 0.94), bevel=0.07, seg=3, fn=height_fn(hexc("2f7fe0"), hexc("5fb0ff"), 0.0, 0.6))
+    face = rbox("face", (0, 0.61, 0), (w * 0.72, 0.03, h * 0.72), bevel=0.03, seg=2, color=hexc("ffd34d"))
+    red = hexc("ff4f4f")
+    legL = rbox("legL", (-0.08, 0.635, 0), (0.07, 0.03, 0.4), bevel=0.0, rot=(0, -20, 0), color=red)
+    legR = rbox("legR", (0.08, 0.635, 0), (0.07, 0.03, 0.4), bevel=0.0, rot=(0, 20, 0), color=red)
+    bar = rbox("bar", (0, 0.636, 0.05), (0.17, 0.03, 0.06), bevel=0.0, color=red)
+    return [body, face, legL, legR, bar], []
+
+
 # ---------------------------------------------------------------- bánh donut (thay bánh quy: cùng tông bột nâu vàng)
 # ---------------------------------------------------------------- macaron (bánh quy thứ 2: hai vỏ pastel + nhân kem)
 def b_macaron():
@@ -310,6 +322,7 @@ VARIANTS = {
     "cookie_v2": (b_macaron, 0, None),
     "stone_v1": (b_pebbles, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
+    "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "ring_v1": (b_duckring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
