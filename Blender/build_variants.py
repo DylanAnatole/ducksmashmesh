@@ -250,6 +250,24 @@ def b_donut():
 
 
 # ---------------------------------------------------------------- đá: chồng sỏi xám (khối cứng)
+def b_mossrock():
+    w, h = P.REF["stone"]   # one chunky boulder with a moss cap: still grey = still unbreakable
+    lo, hi = P.STONE_DARK, lerp(P.STONE, WHITE, 0.2)
+    moss, moss_hi = hexc("6f8f5a"), hexc("8aa874")
+    rock = ell("rock", (0, 0.24, 0), (w * 1.0, 0.48, h * 0.95), seg=24, ring=14)
+    P.blob_remesh(rock, 0.02, smooth_iter=4, noise=0.04, seed=17)
+    P.decimate_to(rock, 1200)
+
+    def col(co):
+        if co.z > 0.43 + 0.03 * math.sin(co.x * 18) * math.cos(co.y * 15) and co.x - co.y * 0.6 > -0.05:
+            return lerp(moss, moss_hi, min(1, max(0, (co.z - 0.43) / 0.06)))
+        return lerp(lo, hi, min(1, max(0, (co.z - 0.02) / 0.4)))
+    P.finish(rock, fn=col, angle=40)
+    flowers = [ell(f"fl{i}", (x * w, 0.47, z * h), (0.05, 0.03, 0.05), seg=8, ring=5, color=c)
+               for i, (x, z, c) in enumerate(((-0.15, 0.1, WHITE), (0.12, -0.05, hexc("ffd34d")), (0.02, 0.18, WHITE)))]
+    return [rock] + flowers, []
+
+
 def b_pebbles():
     w, h = P.REF["stone"]
     lo, hi = P.STONE_DARK, lerp(P.STONE, WHITE, 0.2)
@@ -343,6 +361,7 @@ VARIANTS = {
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 0, None),
     "stone_v1": (b_pebbles, 0, None),
+    "stone_v2": (b_mossrock, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "ring_v1": (b_duckring, 0, None),
