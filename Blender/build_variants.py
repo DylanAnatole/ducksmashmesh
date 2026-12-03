@@ -382,6 +382,36 @@ def b_cloudbomb():
     return [cloud, star] + dots, [spark]
 
 
+def b_moonbomb():
+    """Bom tắm trăng khuyết (tím) với ngôi sao nhỏ và đốm trắng."""
+    dd = 0.72
+    pts = []
+    for i in range(48):   # outer arc
+        t = -math.pi * 0.8 + i / 47 * math.pi * 1.6
+        pts.append((math.cos(t) * 0.48 * dd, math.sin(t) * 0.48 * dd))
+    ex, ez = math.cos(math.pi * 0.8) * 0.48, math.sin(math.pi * 0.8) * 0.48   # outer arc's top tip
+    rb = math.hypot(ex + 0.2, ez); t0 = math.atan2(ez, ex + 0.2)   # bite circle (centred left) passing exactly through both tips
+    for i in range(1, 47):   # inner arc, top tip -> bottom tip through the bite's right side (tips not repeated)
+        t = t0 - i / 47 * 2 * t0
+        pts.append(((-0.2 + math.cos(t) * rb) * dd, math.sin(t) * rb * dd))
+    moon = P.prism("moon", pts[::-1], 0.06, 0.34)
+    D.modifier_apply(moon, "BEVEL", width=0.07, segments=6, limit_method="ANGLE")
+    P.blob_remesh(moon, 0.012, smooth_iter=10, noise=0.006, seed=17)
+    P.decimate_to(moon, 1500)
+    finish(moon, fn=height_fn(hexc("8a52f5"), hexc("c3a6ff"), 0.08, 0.34))
+    st = []
+    for i in range(10):
+        t = i / 10 * math.tau + math.pi / 2
+        r = 0.08 if i % 2 == 0 else 0.035
+        st.append((0.33 * dd + math.cos(t) * r, math.sin(t) * r))
+    star = P.prism("star", st[::-1], 0.3, 0.38)
+    finish(star, fn=lambda co: hexc("ffd23f"))
+    rnd = random.Random(5)
+    dots = [ell(f"dot{i}", (0.3 * dd + rnd.uniform(-0.04, 0.04), 0.35, (0.2 if i % 2 else -0.2) * dd + rnd.uniform(-0.05, 0.05)), (dd * 0.07, 0.03, dd * 0.07), seg=8, ring=5, color=WHITE) for i in range(4)]
+    spark = ell("Spark", (0, 0.56, 0), (dd * 0.2,) * 3, seg=10, ring=6, color=WHITE)
+    return [moon, star] + dots, [spark]
+
+
 # ---------------------------------------------------------------- khối gỗ chữ cái (thùng thứ 2: đồ chơi trẻ em, chữ "A" trên mặt)
 def b_toyblock_b():
     w, h = P.REF["crate"]   # red block, mint face, letter "B": a stem and two bumps
@@ -617,6 +647,24 @@ def b_lifebuoy():
     return [tor] + ropes, []
 
 
+def b_melonring():
+    """Phao dưa hấu: vỏ xanh ngoài, viền trắng, ruột đỏ phía trong, hạt đen trên mặt."""
+    dr = 0.80
+    R = dr * 0.33
+    def fn(co):
+        rr = math.hypot(co.x, co.y)
+        return hexc("2fa84f") if rr > R + dr * 0.1 else (hexc("f4fff0") if rr > R + dr * 0.06 else hexc("ff5c6c"))
+    tor = torus("ring", (0, 0.13, 0), R, dr * 0.16, seg=40, mseg=12, fn=fn)
+    tor.scale.z = 0.85
+    D.apply_tf(tor)
+    seeds = []
+    for i in range(10):
+        a_ = i / 10 * math.tau + 0.2
+        r_ = R - dr * 0.02 + (0.03 if i % 2 else -0.03)
+        seeds.append(ell(f"seed{i}", (math.cos(a_) * r_, 0.25, math.sin(a_) * r_), (0.035, 0.02, 0.055), rot=(0, -math.degrees(a_), 0), seg=8, ring=5, color=hexc("2a1f2a")))
+    return [tor] + seeds, []
+
+
 def b_flamingoring():
     dr = 0.80   # pink flamingo float: plain pink ring, long neck + head with a dark-tipped beak
     pink, deep = hexc("ff8fb8"), hexc("f0609a")
@@ -703,9 +751,11 @@ VARIANTS = {
     "ring_v2": (b_donutring, 0, None),
     "ring_v3": (b_flamingoring, 0, None),
     "ring_v4": (b_lifebuoy, 0, None),
+    "ring_v5": (b_melonring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "bathbomb_v3": (b_bubblebomb, 8, hexc("e4d6ff")),
     "bathbomb_v4": (b_cloudbomb, 8, hexc("e4e0ff")),
+    "bathbomb_v5": (b_moonbomb, 8, hexc("e4d6ff")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
     "domino_v3": (domino_colored("fff0a0"), 0, None),
