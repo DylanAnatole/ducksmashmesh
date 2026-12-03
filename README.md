@@ -267,6 +267,24 @@ Thiếu file FBX nào thì phần đó tự quay về hình cũ trong `Art.cs`.
 
 **Chưa kiểm tra trong Unity:** các model mới được kiểm tra bằng cách nạp lại vào Blender và render, chưa được mở trong Unity. Ở lần chạy đầu cần xem hướng vịt (nếu quay lưng, đổi `ForwardFixY` thành `180`) và vị trí bồn khớp với vùng nước.
 
+## Biến thể hình dáng (`build_variants.py`)
+
+Các khối "chạm là vỡ" có thêm hình khác nhau, luật chơi giữ nguyên. Mỗi biến thể có bản cắt sẵn `_Frac` để vỡ thành mảnh đúng màu.
+
+| File | Hình | Thuộc nhóm |
+| --- | --- | --- |
+| `Prop_soap_v1` | Bọt biển hồng, rỗ lỗ | xà phòng |
+| `Prop_soap_v2` | Bông tắm lưới hồng, dây treo | xà phòng |
+| `Prop_glass_v1` | Chai dầu gội có vòi bơm | chai |
+| `Prop_glass_v2` | Tuýp kem đánh răng nằm ngang | chai |
+| `Prop_glass_v3` | Cốc xanh với hai bàn chải | chai |
+
+Trong game, `DuckMeshArt.TryBlock(..., variant)` chọn biến thể theo vị trí khối (cố định cho mỗi màn); thiếu file thì dùng hình gốc. `BlockShatter` dùng bản `_Frac` của đúng biến thể.
+
+```bash
+python Blender/build_variants.py
+```
+
 ## Sinh lại hoặc chỉnh model
 
 ```bash

@@ -1,0 +1,137 @@
+"""Duck Smash – biến thể hình dáng cho các khối "chạm là vỡ" (không đổi luật chơi, chỉ đổi hình).
+
+Chạy:   python Blender/build_variants.py
+Xuất:   Models/FBX/Props/Prop_<type>_v<N>.fbx       (cấu trúc giống Prop_<type>: con "Mesh")
+        Models/FBX/Props/Prop_<type>_v<N>_Frac.fbx  (mảnh vỡ cắt sẵn, như build_fracture.py)
+
+Nhóm xà phòng (tông hồng, một chạm là vỡ):  soap_v1 bọt biển · soap_v2 bông tắm
+Nhóm chai (tông xanh lá, một chạm là vỡ):   glass_v1 chai dầu gội · glass_v2 tuýp kem đánh răng · glass_v3 cốc bàn chải
+Giữ cùng tông màu với khối gốc để người chơi vẫn đọc được "loại này chạm là vỡ".
+DuckMeshArt.TryBlock chọn biến thể theo vị trí khối (ổn định, không đổi mỗi lần chơi).
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy  # noqa: E402,F401
+
+import build_ducks as D  # noqa: E402
+import build_props as P  # noqa: E402
+import build_fracture as F  # noqa: E402
+
+hexc, lerp = D.hexc, D.lerp
+ell, cyl, cone, paint = D.ellipsoid, D.cylinder, D.cone, D.paint
+rbox, lathe, torus, finish, height_fn = P.rbox, P.lathe, P.torus, P.finish, P.height_fn
+WHITE = P.WHITE
+d = 0.64   # đường kính chuẩn của soap / glass (REF)
+
+
+# ---------------------------------------------------------------- nhóm xà phòng (hồng)
+def b_sponge():
+    """Bọt biển hồng, lỗ rỗ trên mặt và hai bên."""
+    pink_lo, pink_hi, pore = hexc("ff5f8f"), hexc("ff9cba"), hexc("d63a6c")
+    body = rbox("sponge", (0, 0.17, 0), (d * 0.98, 0.32, d * 0.66), bevel=0.09, seg=4, fn=height_fn(pink_lo, pink_hi, 0.02, 0.32))
+    rnd = random.Random(21)
+    parts = [body]
+    for i in range(11):   # lỗ trên mặt
+        x, z = rnd.uniform(-0.38, 0.38) * d, rnd.uniform(-0.24, 0.24) * d
+        s = rnd.uniform(0.07, 0.12) * d
+        parts.append(ell(f"pore{i}", (x, 0.325, z), (s, 0.03, s * rnd.uniform(0.8, 1.2)), seg=10, ring=5, color=pore))
+    for i in range(6):    # lỗ ở mặt trước / sau
+        x = rnd.uniform(-0.38, 0.38) * d
+        zs = 1 if i % 2 == 0 else -1
+        s = rnd.uniform(0.06, 0.1) * d
+        parts.append(ell(f"sidePore{i}", (x, rnd.uniform(0.08, 0.24), zs * d * 0.33), (s, s, 0.03), seg=10, ring=5, color=pore))
+    return parts, []
+
+
+def b_loofah():
+    """Bông tắm lưới: quả cầu xù, hai tông hồng xoắn, có dây treo trắng."""
+    lo, hi = hexc("ff6f9f"), hexc("ffb3cc")
+    ball = ell("puff", (0, 0.3, 0), (d * 0.95, d * 0.8, d * 0.95), seg=26, ring=16)
+    P.blob_remesh(ball, 0.014, smooth_iter=3, noise=0.05, seed=9)
+    P.decimate_to(ball, 1500)
+    finish(ball, fn=lambda co: hi if math.sin(co.x * 28 + co.z * 18) * math.cos(co.z * 26 - co.y * 14) > 0.15 else lo)
+    loop = torus("cord", (0, 0, 0), 0.1, 0.022, seg=24, mseg=8, color=WHITE)
+    loop.rotation_euler = D.UE(90, 0, 0)   # standing loop, built at the origin so it turns in place
+    D.apply_tf(loop)
+    loop.location = D.U(0, 0.66, 0)
+    D.apply_tf(loop)
+    knot = ell("knot", (0, 0.56, 0), (0.08, 0.06, 0.08), seg=10, ring=6, color=WHITE)
+    return [ball, loop, knot], []
+
+
+# ---------------------------------------------------------------- nhóm chai (xanh lá)
+def b_shampoo():
+    """Chai dầu gội dẹt có vòi bơm."""
+    g, dark = hexc("2fcf86"), hexc("1d9c5f")
+    body = rbox("bottle", (0, 0.36, 0), (d * 0.66, 0.72, d * 0.44), bevel=0.12, seg=5, fn=height_fn(dark, g, 0.0, 0.35))
+    label = rbox("label", (0, 0.36, -d * 0.225), (d * 0.5, 0.34, 0.02), bevel=0.01, color=hexc("fff6e0"))
+    stripe = rbox("stripe", (0, 0.41, -d * 0.232), (d * 0.36, 0.06, 0.012), bevel=0.0, color=hexc("ff7aa2"))
+    neck = cyl("neck", (0, 0.76, 0), 0.16, 0.1, seg=18, color=WHITE)
+    pump = cyl("pump", (0, 0.86, 0), 0.07, 0.14, seg=14, color=WHITE)
+    head = rbox("pumpHead", (0, 0.95, -0.05), (0.13, 0.07, 0.24), bevel=0.025, color=WHITE)
+    spout = cyl("spout", (0, 0.95, -0.2), 0.045, 0.1, rot=(90, 0, 0), seg=10, color=WHITE)
+    glint = rbox("glint", (d * 0.2, 0.42, -d * 0.222), (0.03, 0.3, 0.012), bevel=0.0, color=WHITE)
+    return [body, label, stripe, neck, pump, head, spout, glint], []
+
+
+def b_toothpaste():
+    """Tuýp kem đánh răng nằm trên mặt nước: thân xanh–trắng, nắp trắng, đuôi ép dẹt."""
+    g, white = hexc("2fcf86"), hexc("f6fbff")
+    tube = ell("tube", (0.02, 0.13, 0), (d * 0.78, 0.24, d * 0.46), seg=28, ring=14)   # fits its cell: no overlap in tight piles
+    finish(tube, fn=lambda co: g if co.x > 0.06 or co.x < -0.18 else white)   # co.x Blender = x Unity
+    crimp = rbox("crimp", (-d * 0.4, 0.13, 0), (0.08, 0.05, d * 0.46), bevel=0.015, color=g)
+    shoulder = cone("shoulder", (d * 0.4, 0.13, 0), 0.09, 0.055, 0.08, rot=(0, 0, -90), seg=16, color=white)
+    cap = cyl("cap", (d * 0.48, 0.13, 0), 0.12, 0.08, rot=(0, 0, 90), seg=16, color=white)
+    stripe = rbox("stripe", (-0.02, 0.252, 0), (0.05, 0.01, d * 0.28), bevel=0.0, color=hexc("ff5f8f"))
+    return [tube, crimp, shoulder, cap, stripe], []
+
+
+def b_cup():
+    """Cốc đánh răng xanh lá với hai bàn chải."""
+    g, dark = hexc("35d07a"), hexc("1f9e5a")
+    prof = [(0, 0.0), (d * 0.3, 0.0), (d * 0.33, 0.03), (d * 0.38, 0.5), (d * 0.36, 0.52), (d * 0.33, 0.5), (d * 0.28, 0.06), (0, 0.06)]
+    cup = lathe("cup", prof, seg=28, fn=height_fn(dark, g, 0.0, 0.3))
+    band = lathe("band", [(0, 0.3), (d * 0.37, 0.3), (d * 0.375, 0.36), (0, 0.36)], seg=28, color=hexc("fff6e0"))
+    parts = [cup, band]
+    for i, (col, tilt, yaw, x0) in enumerate(((hexc("ff6f9f"), 16, 20, -0.05), (hexc("4fa8ff"), -14, -30, 0.05))):
+        # build the brush upright from y = 0, tip it about its foot, then stand the foot inside the cup
+        handle = rbox(f"brush{i}", (0, 0.31, 0), (0.06, 0.62, 0.04), bevel=0.02, color=col)
+        head = rbox(f"bristle{i}", (0.02, 0.58, 0), (0.07, 0.14, 0.08), bevel=0.02, color=WHITE)
+        for ob in (handle, head):
+            ob.rotation_euler = D.UE(0, yaw, tilt)
+            D.apply_tf(ob)
+            ob.location = D.U(x0, 0.22, 0)
+            D.apply_tf(ob)
+        parts += [handle, head]
+    return parts, []
+
+
+VARIANTS = {
+    "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
+    "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
+    "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
+    "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
+    "glass_v3": (b_cup, 7, hexc("1f9e5a")),
+}
+
+
+def main():
+    for k, (fn, n, inner) in VARIANTS.items():
+        P.BLOCKS[k] = fn
+        F.FRAC[k] = (n, inner)
+    for k in VARIANTS:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        root = P.build_block(k)
+        P.export(root, os.path.join(P.OUT_PROPS, f"Prop_{k}.fbx"), os.path.join(P.OUT_GLB, f"Prop_{k}.glb"))
+        print(f"variant {k:9s} tris={P.tris_of(root):6d}")
+        froot, chunks = F.fracture(k)
+        P.export(froot, os.path.join(P.OUT_PROPS, f"Prop_{k}_Frac.fbx"), os.path.join(P.OUT_GLB, f"Prop_{k}_Frac.glb"))
+        print(f"   frac chunks={len(chunks)}")
+
+
+if __name__ == "__main__":
+    main()
