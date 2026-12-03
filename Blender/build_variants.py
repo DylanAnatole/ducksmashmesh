@@ -308,6 +308,17 @@ def b_macaron():
     return [bot, foot, cream, top], []
 
 
+def b_cupcake():
+    dc = 0.66   # cupcake: striped paper cup, swirl of pink frosting, cherry on top
+    cup = lathe("cup", [(0, 0.0), (dc * 0.3, 0.0), (dc * 0.4, 0.22), (0, 0.22)], seg=24,
+                fn=lambda co: hexc("4fa8ff") if int((math.atan2(co.y, co.x) + math.pi) / (math.tau / 12)) % 2 == 0 else hexc("9fd0ff"))
+    fro1 = torus("fro1", (0, 0.27, 0), dc * 0.3, dc * 0.13, seg=24, mseg=10, color=hexc("ffb3c9"))
+    fro2 = torus("fro2", (0, 0.37, 0), dc * 0.19, dc * 0.1, seg=20, mseg=8, color=hexc("ffc7d6"))
+    top = ell("top", (0, 0.44, 0), (dc * 0.22, 0.12, dc * 0.22), seg=16, ring=8, color=hexc("ffd6e4"))
+    cherry = ell("cherry", (0, 0.53, 0), (0.13, 0.13, 0.13), seg=12, ring=8, color=hexc("ff3b4f"))
+    return [cup, fro1, fro2, top, cherry], []
+
+
 def b_donut():
     dc = 0.64
     dough = torus("dough", (0, 0.14, 0), dc * 0.3, dc * 0.17, seg=24, mseg=10, fn=height_fn(hexc("d98a3a"), hexc("f0b066"), 0.05, 0.2))
@@ -345,6 +356,18 @@ def b_mossrock():
     flowers = [ell(f"fl{i}", (x * w, 0.47, z * h), (0.05, 0.03, 0.05), seg=8, ring=5, color=c)
                for i, (x, z, c) in enumerate(((-0.15, 0.1, WHITE), (0.12, -0.05, hexc("ffd34d")), (0.02, 0.18, WHITE)))]
     return [rock] + flowers, []
+
+
+def b_cairn():
+    w, h = P.REF["stone"]   # stacked zen stones, flattest at the bottom (still grey = unbreakable)
+    lo, hi = P.STONE_DARK, lerp(P.STONE, WHITE, 0.25)
+    stones = []
+    y = 0.0
+    for i, (sx, sy, sz, dx) in enumerate(((1.0, 0.2, 0.92, 0.0), (0.76, 0.17, 0.7, 0.04), (0.54, 0.15, 0.5, -0.03), (0.34, 0.13, 0.32, 0.02))):
+        st = ell(f"s{i}", (dx * w, y + sy / 2, 0), (w * sx, sy, h * sz), seg=22, ring=10)
+        P.finish(st, fn=lambda co: lerp(lo, hi, min(1, max(0, (co.z - 0.02) / 0.6))), angle=40)
+        stones.append(st); y += sy * 0.85
+    return stones, []
 
 
 def b_pebbles():
@@ -457,8 +480,10 @@ VARIANTS = {
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 0, None),
+    "cookie_v3": (b_cupcake, 0, None),
     "stone_v1": (b_pebbles, 0, None),
     "stone_v2": (b_mossrock, 0, None),
+    "stone_v3": (b_cairn, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
