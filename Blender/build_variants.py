@@ -248,6 +248,21 @@ def b_duckring():
     return [tor, head, bill, tail] + eyes, []
 
 
+# ---------------------------------------------------------------- domino pastel (cùng hình, chỉ đổi màu thân: hàng domino bớt đơn điệu)
+def domino_colored(body_hex):
+    def fn():
+        w, h = P.REF["domino"]
+        body = rbox("body", (0, 0.35, 0), (w, 0.7, h), bevel=0.04, seg=3, color=hexc(body_hex))
+        ink = hexc("4a4570")
+        parts = [body, rbox("line", (0, 0.7, 0), (w * 0.8, 0.012, 0.022), bevel=0.0, color=ink)]
+        for s_ in (-1, 1):
+            for k in range(s_ == 1 and 2 or 1):
+                off = 0 if s_ < 0 else (k - 0.5) * h * 0.16
+                parts.append(ell(f"pip{s_}{k}", (0, 0.7, s_ * h * 0.25 + off), (0.075, 0.03, 0.075), seg=10, ring=6, color=ink))
+        return parts, []
+    return fn
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
@@ -262,6 +277,8 @@ VARIANTS = {
     "stone_v1": (b_pebbles, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "ring_v1": (b_duckring, 0, None),
+    "domino_v1": (domino_colored("ffc7d6"), 0, None),
+    "domino_v2": (domino_colored("c6f0dc"), 0, None),
 }
 
 
