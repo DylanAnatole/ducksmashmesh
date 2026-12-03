@@ -178,6 +178,39 @@ def b_heartbomb():
     return [heart] + dots, [spark]
 
 
+# ---------------------------------------------------------------- bánh donut (thay bánh quy: cùng tông bột nâu vàng)
+def b_donut():
+    dc = 0.64
+    dough = torus("dough", (0, 0.14, 0), dc * 0.3, dc * 0.17, seg=24, mseg=10, fn=height_fn(hexc("d98a3a"), hexc("f0b066"), 0.05, 0.2))
+    dough.scale.z = 0.85
+    D.apply_tf(dough)
+    glaze = torus("glaze", (0, 0, 0), dc * 0.3, dc * 0.165, seg=24, mseg=10, color=hexc("ff8fb8"))
+    glaze.scale.z = 0.45   # squash about its own centre, then lift so it sits on the top of the dough
+    D.apply_tf(glaze)
+    glaze.location = D.U(0, 0.245, 0)
+    D.apply_tf(glaze)
+    rnd = random.Random(31)
+    cols = [hexc("ffffff"), hexc("4fa8ff"), hexc("ffd34d"), hexc("7be07b")]
+    sprinkles = []
+    for i in range(12):
+        a = i / 12 * math.tau + rnd.uniform(-0.2, 0.2)
+        r = dc * rnd.uniform(0.22, 0.38)
+        sprinkles.append(rbox(f"spr{i}", (math.cos(a) * r, 0.315, math.sin(a) * r), (0.06, 0.02, 0.02), bevel=0.0, rot=(0, rnd.uniform(0, 180), 0), color=cols[i % 4]))
+    return [dough, glaze] + sprinkles, []
+
+
+# ---------------------------------------------------------------- đá: chồng sỏi xám (khối cứng)
+def b_pebbles():
+    w, h = P.REF["stone"]
+    lo, hi = P.STONE_DARK, lerp(P.STONE, WHITE, 0.2)
+    stones = [ell("p1", (0, 0.13, 0), (w * 1.0, 0.26, h * 0.9), seg=24, ring=12),
+              ell("p2", (w * 0.05, 0.33, h * 0.02), (w * 0.72, 0.2, h * 0.64), rot=(0, 25, 0), seg=22, ring=12),
+              ell("p3", (-w * 0.02, 0.48, 0), (w * 0.44, 0.15, h * 0.4), rot=(0, -20, 0), seg=20, ring=10)]
+    for st in stones:
+        P.finish(st, fn=lambda co: lerp(lo, hi, min(1, max(0, (co.z - 0.02) / 0.55))), angle=40)
+    return stones, []
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
@@ -188,6 +221,8 @@ VARIANTS = {
     "vase_v2": (b_pot, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
+    "cookie_v1": (b_donut, 7, hexc("f7d08a")),
+    "stone_v1": (b_pebbles, 0, None),
 }
 
 
