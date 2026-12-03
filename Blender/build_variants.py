@@ -446,6 +446,17 @@ def b_giftbox():
     return [body, lid, rx, rz, loopL, loopR, knot], []
 
 
+def b_cardbox():
+    """Thùng các-tông dán băng keo, nắp gấp hé, nhãn đỏ."""
+    w, h = P.REF["crate"]
+    body = rbox("body", (0, 0.27, 0), (w * 0.9, 0.54, h * 0.9), bevel=0.03, seg=2, fn=height_fn(hexc("c08a4e"), hexc("dcae74"), 0.0, 0.54))
+    tape = rbox("tape", (0, 0.545, 0), (0.14, 0.02, h * 0.92), bevel=0.005, seg=1, color=hexc("f0d9a8"))
+    tapeF = rbox("tapeF", (0, 0.46, -h * 0.455), (0.14, 0.18, 0.012), bevel=0.0, color=hexc("f0d9a8"))
+    flapL = rbox("flapL", (-w * 0.3, 0.6, 0), (w * 0.34, 0.025, h * 0.86), bevel=0.01, seg=1, rot=(0, 0, 18), color=hexc("d8a468"))
+    label = rbox("label", (w * 0.22, 0.25, -h * 0.455), (0.17, 0.12, 0.012), bevel=0.0, color=hexc("ff5c5c"))
+    return [body, tape, tapeF, flapL, label], []
+
+
 def b_toyblock():
     w, h = P.REF["crate"]
     body = rbox("body", (0, 0.3, 0), (w * 0.94, 0.6, h * 0.94), bevel=0.07, seg=3, fn=height_fn(hexc("2f7fe0"), hexc("5fb0ff"), 0.0, 0.6))
@@ -493,6 +504,18 @@ def b_waffle():
     syrup = [ell(f"syr{i}", (x, 0.19, z), (sx, 0.04, sz), seg=14, ring=6, color=hexc("c9701f"))
              for i, (x, z, sx, sz) in enumerate(((-0.08, 0.07, 0.24, 0.2), (0.12, 0.1, 0.13, 0.12), (-0.14, -0.12, 0.1, 0.1)))]
     return [base, butter] + ridges + syrup, []
+
+
+def b_pancakes():
+    """Chồng 3 bánh pancake, mật ong chảy, miếng bơ và quả dâu."""
+    dc = 0.66
+    cakes = [cyl(f"cake{i}", (0, 0.06 + i * 0.1, 0), dc * (0.92 - i * 0.04), 0.09, seg=28, color=hexc("e8a24a") if i % 2 == 0 else hexc("f2b45e")) for i in range(3)]
+    syrup = cyl("syrup", (0, 0.305, 0), dc * 0.7, 0.03, seg=24, color=hexc("c9701f"))
+    drips = [ell(f"drip{i}", (math.cos(a) * dc * 0.4, 0.24, math.sin(a) * dc * 0.4), (0.07, 0.14, 0.07), seg=8, ring=6, color=hexc("c9701f")) for i, a in enumerate((0.4, 2.3, 4.2))]
+    butter = rbox("butter", (-0.04, 0.35, 0.02), (0.15, 0.06, 0.13), bevel=0.02, seg=2, rot=(0, 20, 0), color=hexc("fff2a8"))
+    berry = ell("berry", (0.1, 0.39, -0.05), (0.13, 0.15, 0.13), seg=12, ring=8, color=hexc("ff3b4f"))
+    leaf = ell("leaf", (0.1, 0.47, -0.05), (0.1, 0.03, 0.1), seg=8, ring=4, color=hexc("4fbf6a"))
+    return cakes + [syrup, butter, berry, leaf] + drips, []
 
 
 def b_donut():
@@ -738,6 +761,7 @@ VARIANTS = {
     "cookie_v2": (b_macaron, 6, hexc("fff4e6")),
     "cookie_v3": (b_cupcake, 6, hexc("f7d08a")),
     "cookie_v4": (b_waffle, 6, hexc("f7d08a")),
+    "cookie_v5": (b_pancakes, 6, hexc("f7d08a")),
     "stone_v1": (b_pebbles, 0, None),
     "stone_v2": (b_mossrock, 0, None),
     "stone_v3": (b_cairn, 0, None),
@@ -747,6 +771,7 @@ VARIANTS = {
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
     "crate_v4": (b_giftbox, 8, hexc("d6fff0")),
+    "crate_v5": (b_cardbox, 8, hexc("f0d9a8")),
     "ring_v1": (b_duckring, 0, None),
     "ring_v2": (b_donutring, 0, None),
     "ring_v3": (b_flamingoring, 0, None),
