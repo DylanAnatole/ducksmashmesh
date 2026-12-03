@@ -104,14 +104,60 @@ def lockicon():
     return [body, shackle, hole, slot]
 
 
-def render(name, parts, cam_loc, look, lens=50):
+def soundicon():
+    # camera looks along +z, so screen-right is -x: box on +x, horn opening toward -x
+    blue, dark = hexc("4fa8ff"), hexc("2f6fd0")
+    box = rbox("box", (0.36, 0.5, 0), (0.34, 0.44, 0.3), bevel=0.06, seg=3, color=dark)
+    horn = cone("horn", (0, 0, 0), 0.2, 0.5, 0.5, seg=24, color=blue)
+    horn.rotation_euler = D.UE(0, 0, 90)
+    D.apply_tf(horn)
+    horn.location = D.U(-0.02, 0.5, 0)
+    D.apply_tf(horn)
+    waves = []
+    for i, r in enumerate((0.5, 0.75)):
+        t = torus(f"w{i}", (0, 0, 0), r, 0.055, seg=40, mseg=8, color=hexc("ffd34d"))
+        t.rotation_euler = D.UE(90, 0, 0)
+        D.apply_tf(t)
+        import bmesh   # keep only a short arc on the screen-right side (delete the rest: no flat caps)
+        bm = bmesh.new(); bm.from_mesh(t.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x > -r * 0.62], context="VERTS")
+        bm.to_mesh(t.data); bm.free()
+        t.location = D.U(-0.05, 0.5, 0)
+        D.apply_tf(t)
+        waves.append(t)
+    return [box, horn] + waves
+
+
+def musicicon():
+    pink, dark = hexc("ff6f9f"), hexc("d94a7c")
+    h1 = ell("h1", (-0.35, 0.22, 0), (0.42, 0.3, 0.3), seg=20, ring=12, color=pink)
+    h2 = ell("h2", (0.35, 0.36, 0), (0.42, 0.3, 0.3), seg=20, ring=12, color=pink)
+    s1 = rbox("s1", (-0.17, 0.75, 0), (0.08, 1.05, 0.08), bevel=0.02, color=dark)
+    s2 = rbox("s2", (0.53, 0.89, 0), (0.08, 1.05, 0.08), bevel=0.02, color=dark)
+    beam = rbox("beam", (0.18, 1.36, 0), (0.8, 0.16, 0.1), bevel=0.03, rot=(0, 0, 10), color=dark)
+    return [h1, h2, s1, s2, beam]
+
+
+def vibeicon():
+    body = rbox("phone", (0, 0.7, 0), (0.62, 1.15, 0.12), bevel=0.1, seg=4, color=hexc("7b5cff"))
+    screen = rbox("screen", (0, 0.74, -0.065), (0.5, 0.86, 0.02), bevel=0.04, color=hexc("bfe6ff"))
+    btn = ell("btn", (0, 0.2, -0.07), (0.1, 0.05, 0.02), seg=10, ring=5, color=hexc("e0d8ff"))
+    marks = []
+    for s_ in (-1, 1):
+        for k in range(2):
+            marks.append(rbox(f"m{s_}{k}", (s_ * (0.46 + k * 0.14), 0.7, 0), (0.05, 0.42 - k * 0.12, 0.05), bevel=0.02, color=hexc("ffd34d")))
+    return [body, screen, btn] + marks
+
+
+def render(name, parts, cam_loc, look, lens=50, res=1024, transparent=False):
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"
     scn.cycles.device = "CPU"
     scn.cycles.samples = 24
     scn.view_settings.view_transform = "Standard"
-    scn.render.resolution_x = scn.render.resolution_y = 1024
-    scn.render.film_transparent = False
+    scn.render.resolution_x = scn.render.resolution_y = res
+    scn.render.film_transparent = transparent
+    scn.render.image_settings.color_mode = "RGBA" if transparent else "RGB"
     scn.world = bpy.data.worlds.new("W")
     scn.world.use_nodes = True
     bg = scn.world.node_tree.nodes["Background"]
@@ -120,12 +166,12 @@ def render(name, parts, cam_loc, look, lens=50):
     # thick dark-brown ink line like the Gemini stickers
     scn.render.use_freestyle = True
     scn.render.line_thickness_mode = "ABSOLUTE"
-    scn.render.line_thickness = 3.0
+    scn.render.line_thickness = 3.0 * res / 1024 * (1.6 if transparent else 1)
     ls = scn.view_layers[0].freestyle_settings.linesets[0] if scn.view_layers[0].freestyle_settings.linesets else scn.view_layers[0].freestyle_settings.linesets.new("L")
     if ls.linestyle is None:
         ls.linestyle = bpy.data.linestyles.new("Ink")
     ls.linestyle.color = (0.18, 0.08, 0.04)
-    ls.linestyle.thickness = 3.0
+    ls.linestyle.thickness = 3.0 * res / 1024 * (1.6 if transparent else 1)
     ls.select_by_visibility = True
     ls.select_by_edge_types = True
     ls.select_silhouette = False
@@ -160,11 +206,15 @@ def main():
                                 ("art_cat.png", cat, D.U(0.9, 1.9, -4.6), D.U(0, 0.95, 0)),
                                 ("art_rainbow.png", rainbow, D.U(0, 1.4, -5.6), D.U(0, 0.85, 0)),
                                 ("icon_map.png", mapicon, D.U(0.3, 3.4, -2.6), D.U(0, 0.05, 0)),
-                                ("icon_lock.png", lockicon, D.U(0.9, 1.6, -3.6), D.U(0, 0.6, 0))):
+                                ("icon_lock.png", lockicon, D.U(0.9, 1.6, -3.6), D.U(0, 0.6, 0)),
+                                ("icon_sound.png", soundicon, D.U(0.0, 0.8, -2.7), D.U(-0.1, 0.5, 0)),
+                                ("icon_music.png", musicicon, D.U(0.0, 1.0, -2.6), D.U(0.08, 0.78, 0)),
+                                ("icon_vibe.png", vibeicon, D.U(0.0, 0.9, -2.4), D.U(0, 0.7, 0))):
         if len(sys.argv) > 2 and sys.argv[2] not in name:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        render(name, fn(), loc, look)
+        tr = name.startswith("icon_s") or name.startswith("icon_m") or name.startswith("icon_v")
+        render(name, fn(), loc, look, res=256 if tr else 1024, transparent=tr)
         print("rendered", name)
 
 
