@@ -75,6 +75,19 @@ def rainbow():
     return arcs + clouds
 
 
+def mapicon():
+    paper, fold = hexc("f2c878"), hexc("dba85a")
+    panels = []
+    for i in range(3):   # three folded panels, alternating tilt
+        p = rbox(f"panel{i}", ((i - 1) * 0.62, 0.05 + (0.06 if i == 1 else 0), 0), (0.62, 0.06, 1.5), bevel=0.02, rot=(0, 0, 8 if i != 1 else -8),
+                 color=paper if i != 1 else fold)
+        panels.append(p)
+    dots = [ell(f"dot{i}", (-0.75 + i * 0.22, 0.14, -0.45 + math.sin(i * 0.9) * 0.3), (0.13, 0.04, 0.13), seg=8, ring=5, color=hexc("2f7fe0")) for i in range(7)]
+    x1 = rbox("x1", (0.62, 0.16, 0.35), (0.42, 0.05, 0.1), bevel=0.02, rot=(0, 45, 0), color=hexc("ff4f4f"))
+    x2 = rbox("x2", (0.62, 0.16, 0.35), (0.42, 0.05, 0.1), bevel=0.02, rot=(0, -45, 0), color=hexc("ff4f4f"))
+    return panels + dots + [x1, x2]
+
+
 def render(name, parts, cam_loc, look, lens=50):
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"
@@ -129,7 +142,10 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for name, fn, loc, look in (("art_boat.png", boat, D.U(1.6, 2.6, -5.2), D.U(0, 0.9, 0)),
                                 ("art_cat.png", cat, D.U(0.9, 1.9, -4.6), D.U(0, 0.95, 0)),
-                                ("art_rainbow.png", rainbow, D.U(0, 1.4, -5.6), D.U(0, 0.85, 0))):
+                                ("art_rainbow.png", rainbow, D.U(0, 1.4, -5.6), D.U(0, 0.85, 0)),
+                                ("icon_map.png", mapicon, D.U(0.3, 3.4, -2.6), D.U(0, 0.05, 0))):
+        if len(sys.argv) > 2 and sys.argv[2] not in name:
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         render(name, fn(), loc, look)
         print("rendered", name)
