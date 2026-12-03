@@ -296,6 +296,37 @@ def b_starbomb():
     return [star] + dots, [spark]
 
 
+def b_cloudbomb():
+    """Bom tắm đám mây: viền gợn 5 bướu, tím xanh, đốm trắng và một ngôi sao vàng nhỏ."""
+    dd = 0.72
+    pts = []
+    for i in range(80):
+        t = i / 80 * math.tau
+        r = 0.36 + 0.09 * abs(math.sin(2.5 * t))   # 5 rounded puffs
+        pts.append((math.cos(t) * r * dd * 1.12, math.sin(t) * r * dd * 0.86))
+    cloud = P.prism("cloud", pts[::-1], 0.06, 0.34)
+    D.modifier_apply(cloud, "BEVEL", width=0.09, segments=6, limit_method="ANGLE")
+    P.blob_remesh(cloud, 0.012, smooth_iter=12, noise=0.006, seed=21)
+    P.decimate_to(cloud, 1500)
+    finish(cloud, fn=height_fn(hexc("7a6cf5"), hexc("bdb4ff"), 0.08, 0.34))
+    rnd = random.Random(31)
+    dots = []
+    for i in range(6):
+        x, z = rnd.uniform(-0.3, 0.3) * dd, rnd.uniform(-0.18, 0.18) * dd
+        dots.append(ell(f"dot{i}", (x, 0.35, z), (dd * 0.08, 0.03, dd * 0.08), seg=8, ring=5, color=WHITE))
+    st = []
+    for i in range(10):
+        t = i / 10 * math.tau + math.pi / 2
+        r = 0.09 if i % 2 == 0 else 0.04
+        st.append((math.cos(t) * r, math.sin(t) * r))
+    star = P.prism("star", st[::-1], 0.3, 0.38)
+    star.location = D.U(0.06, 0, 0.02)
+    D.apply_tf(star)
+    finish(star, fn=lambda co: hexc("ffd23f"))
+    spark = ell("Spark", (0, 0.56, 0), (dd * 0.2,) * 3, seg=10, ring=6, color=WHITE)
+    return [cloud, star] + dots, [spark]
+
+
 # ---------------------------------------------------------------- khối gỗ chữ cái (thùng thứ 2: đồ chơi trẻ em, chữ "A" trên mặt)
 def b_toyblock_b():
     w, h = P.REF["crate"]   # red block, mint face, letter "B": a stem and two bumps
@@ -525,6 +556,7 @@ VARIANTS = {
     "ring_v3": (b_flamingoring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "bathbomb_v3": (b_bubblebomb, 8, hexc("e4d6ff")),
+    "bathbomb_v4": (b_cloudbomb, 8, hexc("e4e0ff")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
     "domino_v3": (domino_colored("fff0a0"), 0, None),
