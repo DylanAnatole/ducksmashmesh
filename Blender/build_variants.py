@@ -710,6 +710,7 @@ VARIANTS = {
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
     "domino_v3": (domino_colored("fff0a0"), 0, None),
     "domino_v4": (domino_colored("ddd2ff"), 0, None),
+    "domino_v5": (domino_colored("ffd2b0"), 0, None),
 }
 
 
