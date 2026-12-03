@@ -139,6 +139,45 @@ def b_pot():
     return [pot, lid, knob] + dots, []
 
 
+# ---------------------------------------------------------------- chồng bát (thay chồng đĩa: vẫn 3 phần Plate1..3 để game hất từng cái)
+def bowl(i, dd):
+    rim = hexc("ff7aa2")
+    prof = [(0, 0.0), (dd * 0.22, 0.0), (dd * 0.3, 0.03), (dd * 0.44, 0.1), (dd * 0.48, 0.13), (dd * 0.46, 0.14),
+            (dd * 0.41, 0.11), (dd * 0.28, 0.05), (0, 0.04)]
+    b = lathe(f"Plate{i}", prof, seg=30, fn=lambda co: rim if co.z > 0.115 else hexc("fbfaff"))
+    b.location = D.U(0, 0.02 + i * 0.09, 0)
+    return b
+
+
+def b_bowls():
+    dd = 0.68
+    return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08)) for i in (1, 2, 3)]
+
+
+# ---------------------------------------------------------------- bom tắm hình trái tim (vẫn tím, vẫn có Spark)
+def b_heartbomb():
+    dd = 0.68
+    # classic heart curve, point toward the front (-z = the player), extruded then rounded off
+    pts = []
+    for i in range(48):
+        t = i / 48 * math.tau
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x / 34 * dd, (z + 2) / 34 * dd))
+    heart = P.prism("heart", pts[::-1], 0.06, 0.36)
+    D.modifier_apply(heart, "BEVEL", width=0.11, segments=6, limit_method="ANGLE")   # soft pillowy edges
+    P.blob_remesh(heart, 0.012, smooth_iter=12, noise=0.008, seed=5)
+    P.decimate_to(heart, 1500)
+    finish(heart, fn=height_fn(hexc("8a52f5"), hexc("b48cff"), 0.08, 0.36))
+    rnd = random.Random(8)
+    dots = []
+    for i in range(7):   # fizzy white specks like the round bath bomb
+        x, z = rnd.uniform(-0.3, 0.3) * dd, rnd.uniform(-0.18, 0.3) * dd
+        dots.append(ell(f"dot{i}", (x, 0.37, z), (dd * 0.09, 0.03, dd * 0.09), seg=8, ring=5, color=WHITE))
+    spark = ell("Spark", (0, 0.58, 0.06), (dd * 0.2,) * 3, seg=10, ring=6, color=WHITE)
+    return [heart] + dots, [spark]
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
@@ -147,6 +186,8 @@ VARIANTS = {
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
+    "plates_v1": (b_bowls, 0, None),
+    "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
 }
 
 
@@ -159,6 +200,8 @@ def main():
         root = P.build_block(k)
         P.export(root, os.path.join(P.OUT_PROPS, f"Prop_{k}.fbx"), os.path.join(P.OUT_GLB, f"Prop_{k}.glb"))
         print(f"variant {k:9s} tris={P.tris_of(root):6d}")
+        if VARIANTS[k][1] == 0:   # plates: the game flips each plate, no pre-cut pieces
+            continue
         froot, chunks = F.fracture(k)
         P.export(froot, os.path.join(P.OUT_PROPS, f"Prop_{k}_Frac.fbx"), os.path.join(P.OUT_GLB, f"Prop_{k}_Frac.glb"))
         print(f"   frac chunks={len(chunks)}")
