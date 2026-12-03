@@ -29,6 +29,20 @@ d = 0.64   # đường kính chuẩn của soap / glass (REF)
 
 
 # ---------------------------------------------------------------- nhóm xà phòng (hồng)
+def b_ducksoap():
+    d = P.REF["soap"]   # duck-shaped guest soap: flat pink body + head, tiny beak, two bubbles
+    pink, hi = hexc("f27aa0"), hexc("ffb0c8")
+    body = ell("body", (0, 0.13, d * 0.1), (d * 0.95, 0.26, d * 0.7), seg=26, ring=10)
+    finish(body, fn=height_fn(pink, hi, 0.0, 0.26))
+    head = ell("head", (0, 0.2, -d * 0.3), (d * 0.5, 0.36, d * 0.5), seg=22, ring=10)
+    finish(head, fn=height_fn(pink, hi, 0.05, 0.38))
+    beak = ell("beak", (0, 0.2, -d * 0.58), (d * 0.24, 0.1, d * 0.14), seg=12, ring=6, color=hexc("ffb347"))
+    eyes = [ell(f"eye{s_}", (s_ * d * 0.1, 0.34, -d * 0.42), (0.05, 0.04, 0.05), seg=8, ring=5, color=hexc("8a2f52")) for s_ in (-1, 1)]
+    bubbles = [ell(f"bub{i}", (x * d, 0.3, z * d), (r,) * 3, seg=10, ring=6, color=WHITE)
+               for i, (x, z, r) in enumerate(((0.34, 0.32, 0.08), (0.44, 0.18, 0.05)))]
+    return [body, head, beak] + eyes + bubbles, []
+
+
 def b_ovalsoap():
     d = P.REF["soap"]   # oval guest soap with a raised heart and a few bubbles (same pink family)
     bar = ell("bar", (0, 0.16, 0), (d * 1.05, 0.32, d * 0.78), seg=28, ring=12)
@@ -467,6 +481,7 @@ VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
     "soap_v3": (b_ovalsoap, 6, hexc("ffd6e4")),
+    "soap_v4": (b_ducksoap, 6, hexc("ffd6e4")),
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
