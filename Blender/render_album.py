@@ -88,6 +88,22 @@ def mapicon():
     return panels + dots + [x1, x2]
 
 
+def lockicon():
+    gold, dark = hexc("ffd34d"), hexc("c98a12")
+    body = rbox("body", (0, 0.45, 0), (1.0, 0.8, 0.45), bevel=0.14, seg=4, fn=height_fn(dark, gold, 0.1, 0.8))
+    shackle = torus("shackle", (0, 0, 0), 0.3, 0.08, seg=28, mseg=10, color=hexc("c9d2e3"))
+    shackle.rotation_euler = D.UE(90, 0, 0)
+    D.apply_tf(shackle)
+    for v in shackle.data.vertices:   # keep the top arch, legs go down into the body
+        if v.co.z < 0:
+            v.co.z = v.co.z * 0.2
+    shackle.location = D.U(0, 0.85, 0)
+    D.apply_tf(shackle)
+    hole = ell("hole", (0, 0.45, -0.23), (0.16, 0.2, 0.05), seg=12, ring=8, color=hexc("5a3a10"))
+    slot = rbox("slot", (0, 0.33, -0.23), (0.07, 0.16, 0.04), bevel=0.0, color=hexc("5a3a10"))
+    return [body, shackle, hole, slot]
+
+
 def render(name, parts, cam_loc, look, lens=50):
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"
@@ -143,7 +159,8 @@ def main():
     for name, fn, loc, look in (("art_boat.png", boat, D.U(1.6, 2.6, -5.2), D.U(0, 0.9, 0)),
                                 ("art_cat.png", cat, D.U(0.9, 1.9, -4.6), D.U(0, 0.95, 0)),
                                 ("art_rainbow.png", rainbow, D.U(0, 1.4, -5.6), D.U(0, 0.85, 0)),
-                                ("icon_map.png", mapicon, D.U(0.3, 3.4, -2.6), D.U(0, 0.05, 0))):
+                                ("icon_map.png", mapicon, D.U(0.3, 3.4, -2.6), D.U(0, 0.05, 0)),
+                                ("icon_lock.png", lockicon, D.U(0.9, 1.6, -3.6), D.U(0, 0.6, 0))):
         if len(sys.argv) > 2 and sys.argv[2] not in name:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
