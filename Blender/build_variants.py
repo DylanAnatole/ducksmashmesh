@@ -208,6 +208,23 @@ def b_pot():
     return [pot, lid, knob] + dots, []
 
 
+def b_flowerpot():
+    """Chậu hoa tulip: chậu đất nung loe miệng, thân xanh, hai lá, bông tulip hồng cam."""
+    prof = [(0, 0.0), (dv * 0.3, 0.0), (dv * 0.4, 0.34), (dv * 0.46, 0.35), (dv * 0.47, 0.45), (dv * 0.4, 0.46), (0, 0.44)]
+    pot = lathe("pot", prof, seg=30, fn=lambda co: CORAL_DK if co.z > 0.335 else (CORAL if co.z > 0.05 else CORAL_DK))
+    soil = cyl("soil", (0, 0.445, 0), dv * 0.78, 0.02, seg=24, color=hexc("8a5a3c"))
+    stem = cyl("stem", (0, 0.6, 0), 0.05, 0.32, seg=10, color=hexc("4fbf6a"))
+    leafL = ell("leafL", (-0.1, 0.56, 0), (0.1, 0.3, 0.05), rot=(0, 0, 28), seg=12, ring=8, color=hexc("62d07c"))
+    leafR = ell("leafR", (0.09, 0.53, 0), (0.09, 0.24, 0.05), rot=(0, 0, -32), seg=12, ring=8, color=hexc("62d07c"))
+    petals = []
+    for i in range(3):
+        a = i / 3 * math.tau
+        pe = ell(f"petal{i}", (math.cos(a) * 0.05, 0.82, math.sin(a) * 0.05), (0.15, 0.22, 0.15), seg=14, ring=10)
+        finish(pe, fn=lambda co: hexc("ff7aa2") if co.z > 0.86 else hexc("ff5c8a"))
+        petals.append(pe)
+    return [pot, soil, stem, leafL, leafR] + petals, []
+
+
 # ---------------------------------------------------------------- chồng bát (thay chồng đĩa: vẫn 3 phần Plate1..3 để game hất từng cái)
 def bowl(i, dd, rim_hex="ff7aa2", body_hex="fbfaff"):
     rim = hexc(rim_hex)
@@ -489,6 +506,7 @@ VARIANTS = {
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
     "vase_v3": (b_teapot, 7, hexc("d9704a")),
+    "vase_v4": (b_flowerpot, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
     "plates_v3": (b_bowls_lilac, 0, None),
@@ -517,7 +535,8 @@ def main():
     for k, (fn, n, inner) in VARIANTS.items():
         P.BLOCKS[k] = fn
         F.FRAC[k] = (n, inner)
-    for k in VARIANTS:
+    only = [a for a in sys.argv[1:] if a in VARIANTS]   # optional: build just the named variants
+    for k in (only or VARIANTS):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         root = P.build_block(k)
         P.export(root, os.path.join(P.OUT_PROPS, f"Prop_{k}.fbx"), os.path.join(P.OUT_GLB, f"Prop_{k}.glb"))
