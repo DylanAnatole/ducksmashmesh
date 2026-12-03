@@ -280,6 +280,22 @@ def b_basket():
 
 
 # ---------------------------------------------------------------- phao vịt (thay phao tròn: vẫn sọc đỏ trắng, game làm xẹp dần)
+def b_donutring():
+    dr = 0.80   # inflatable sprinkle-donut float: pink icing over a tan ring
+    tor = torus("ring", (0, 0.13, 0), dr * 0.33, dr * 0.17, seg=32, mseg=12,
+                fn=lambda co: hexc("ff8fbf") if co.z > 0.02 else hexc("f2c27a"))
+    tor.scale.z = 0.85
+    D.apply_tf(tor)
+    rnd = random.Random(44)
+    cols = [WHITE, hexc("4fa8ff"), hexc("ffd34d"), hexc("7be07b")]
+    spr = []
+    for i in range(14):
+        a_ = i / 14 * math.tau + rnd.uniform(-0.15, 0.15)
+        r_ = dr * 0.33 + rnd.uniform(-0.06, 0.06)
+        spr.append(rbox(f"spr{i}", (math.cos(a_) * r_, 0.27, math.sin(a_) * r_), (0.07, 0.025, 0.025), bevel=0.0, rot=(0, rnd.uniform(0, 180), 0), color=cols[i % 4]))
+    return [tor] + spr, []
+
+
 def b_duckring():
     dr = 0.80
     red = hexc("ff4a55")
@@ -330,6 +346,7 @@ VARIANTS = {
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "ring_v1": (b_duckring, 0, None),
+    "ring_v2": (b_donutring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
