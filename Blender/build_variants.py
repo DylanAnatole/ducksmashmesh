@@ -81,6 +81,17 @@ def b_loofah():
 
 
 # ---------------------------------------------------------------- nhóm chai (xanh lá)
+def b_creamjar():
+    """Hũ kem dưỡng tròn thấp: thân xanh lá, nắp trắng, nhãn kem."""
+    g, dark = hexc("2fcf86"), hexc("1d9c5f")
+    body = lathe("jar", [(0, 0.0), (d * 0.4, 0.0), (d * 0.46, 0.04), (d * 0.47, 0.3), (d * 0.42, 0.36), (0, 0.36)], seg=32,
+                 fn=height_fn(dark, g, 0.0, 0.3))
+    lid = lathe("lid", [(0, 0.34), (d * 0.45, 0.34), (d * 0.48, 0.38), (d * 0.48, 0.5), (d * 0.44, 0.54), (0, 0.55)], seg=32, color=WHITE)
+    band = torus("band", (0, 0.2, 0), d * 0.47, 0.03, seg=32, mseg=6, color=hexc("fff6e0"))
+    dot = ell("dot", (0, 0.56, 0), (d * 0.3, 0.02, d * 0.3), seg=20, ring=6, color=hexc("ff7aa2"))
+    return [body, lid, band, dot], []
+
+
 def b_shampoo():
     """Chai dầu gội dẹt có vòi bơm."""
     g, dark = hexc("2fcf86"), hexc("1d9c5f")
@@ -130,6 +141,33 @@ def b_cup():
 # ---------------------------------------------------------------- nhóm bình gốm (cam san hô, nứt dần theo máu)
 dv = 0.68   # REF vase
 CORAL, CORAL_DK = hexc("ff8a5c"), hexc("e0663a")
+
+
+def b_teapot():
+    """Ấm trà tròn: thân bầu, nắp có núm, vòi và quai (cùng tông cam san hô)."""
+    prof = [(0, 0.0), (dv * 0.28, 0.0), (dv * 0.42, 0.08), (dv * 0.5, 0.22), (dv * 0.48, 0.36), (dv * 0.38, 0.46), (dv * 0.26, 0.5), (0, 0.5)]
+    body = lathe("pot", prof, seg=30, fn=lambda co: WHITE if 0.2 < co.z < 0.26 else (CORAL_DK if co.z < 0.07 else CORAL))
+    lid = lathe("lid", [(0, 0.48), (dv * 0.28, 0.48), (dv * 0.24, 0.55), (0, 0.57)], seg=24, color=CORAL_DK)
+    knob = ell("knob", (0, 0.61, 0), (0.1, 0.09, 0.1), seg=12, ring=8, color=WHITE)
+    spout = cone("spout", (0, 0.32, -dv * 0.5), 0.07, 0.035, 0.26, rot=(-55, 0, 0), seg=12, color=CORAL)
+    handle = torus("handle", (0, 0, 0), 0.13, 0.035, seg=24, mseg=8, color=CORAL)
+    handle.rotation_euler = D.UE(0, 90, 0)
+    D.apply_tf(handle)
+    handle.location = D.U(0, 0.28, dv * 0.5)
+    D.apply_tf(handle)
+    return [body, lid, knob, spout, handle], []
+
+
+def b_bubblebomb():
+    """Chùm 3 viên bom tắm nhỏ dính nhau (tím), có đốm trắng."""
+    dd = 0.68
+    balls = []
+    for i, (x, z, r) in enumerate(((-0.12, 0.08, 0.27), (0.14, 0.06, 0.24), (0.0, -0.16, 0.25))):
+        b_ = ell(f"b{i}", (x * dd * 1.4, r * 0.9, z * dd * 1.4), (r * 2 * dd * 1.1,) * 3, seg=20, ring=12)
+        finish(b_, fn=lambda co, i=i: hexc(("9a63ff", "b48cff", "8a52f5")[i]) if math.sin(co.x * 50) * math.sin(co.y * 50) < 0.7 else hexc("e4d6ff"))
+        balls.append(b_)
+    spark = ell("Spark", (0, 0.62, 0), (dd * 0.2,) * 3, seg=10, ring=6, color=WHITE)
+    return balls, [spark]
 
 
 def b_jug():
@@ -371,8 +409,10 @@ VARIANTS = {
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
+    "glass_v4": (b_creamjar, 7, hexc("bff0d8")),
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
+    "vase_v3": (b_teapot, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
@@ -385,6 +425,7 @@ VARIANTS = {
     "ring_v1": (b_duckring, 0, None),
     "ring_v2": (b_donutring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
+    "bathbomb_v3": (b_bubblebomb, 8, hexc("e4d6ff")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
 }
