@@ -140,13 +140,18 @@ def b_pot():
 
 
 # ---------------------------------------------------------------- chồng bát (thay chồng đĩa: vẫn 3 phần Plate1..3 để game hất từng cái)
-def bowl(i, dd):
-    rim = hexc("ff7aa2")
+def bowl(i, dd, rim_hex="ff7aa2", body_hex="fbfaff"):
+    rim = hexc(rim_hex)
     prof = [(0, 0.0), (dd * 0.22, 0.0), (dd * 0.3, 0.03), (dd * 0.44, 0.1), (dd * 0.48, 0.13), (dd * 0.46, 0.14),
             (dd * 0.41, 0.11), (dd * 0.28, 0.05), (0, 0.04)]
-    b = lathe(f"Plate{i}", prof, seg=30, fn=lambda co: rim if co.z > 0.115 else hexc("fbfaff"))
+    b = lathe(f"Plate{i}", prof, seg=30, fn=lambda co: rim if co.z > 0.115 else hexc(body_hex))
     b.location = D.U(0, 0.02 + i * 0.09, 0)
     return b
+
+
+def b_bowls_teal():
+    dd = 0.68   # same stack, teal rims on soft-yellow bowls: a second colourway for the plates
+    return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "2fc4b2", "fff6d6") for i in (1, 2, 3)]
 
 
 def b_bowls():
@@ -317,6 +322,7 @@ VARIANTS = {
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
+    "plates_v2": (b_bowls_teal, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 0, None),
