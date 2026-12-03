@@ -229,6 +229,25 @@ def b_basket():
     return parts, []
 
 
+# ---------------------------------------------------------------- phao vịt (thay phao tròn: vẫn sọc đỏ trắng, game làm xẹp dần)
+def b_duckring():
+    dr = 0.80
+    red = hexc("ff4a55")
+
+    def stripes(co):
+        a = math.atan2(co.y, co.x)
+        return red if int((a + math.pi) / (math.tau / 8)) % 2 == 0 else WHITE
+    tor = torus("ring", (0, 0.13, 0), dr * 0.33, dr * 0.17, seg=32, mseg=12, fn=stripes)
+    tor.scale.z = 0.85
+    D.apply_tf(tor)
+    yellow, beak = hexc("ffd83c"), hexc("ff9a1f")
+    head = ell("head", (0, 0.36, -dr * 0.36), (0.26, 0.26, 0.24), seg=18, ring=12, color=yellow)
+    bill = ell("bill", (0, 0.33, -dr * 0.36 - 0.14), (0.14, 0.06, 0.12), seg=12, ring=6, color=beak)
+    eyes = [ell(f"eye{s_}", (s_ * 0.07, 0.42, -dr * 0.36 - 0.1), (0.05, 0.06, 0.03), seg=8, ring=6, color=hexc("231a33")) for s_ in (-1, 1)]
+    tail = cone("tail", (0, 0.24, dr * 0.42), 0.09, 0.01, 0.16, rot=(-60, 0, 0), seg=10, color=yellow)
+    return [tor, head, bill, tail] + eyes, []
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
@@ -242,6 +261,7 @@ VARIANTS = {
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "stone_v1": (b_pebbles, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
+    "ring_v1": (b_duckring, 0, None),
 }
 
 
