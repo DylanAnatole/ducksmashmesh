@@ -245,6 +245,11 @@ def b_bowls_lilac():
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "9b6bff", "f6f0ff") for i in (1, 2, 3)]
 
 
+def b_bowls_peach():
+    dd = 0.68   # orange rims on cream bowls
+    return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "ff8f4f", "fffaf0") for i in (1, 2, 3)]
+
+
 def b_bowls():
     dd = 0.68
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08)) for i in (1, 2, 3)]
@@ -570,6 +575,7 @@ VARIANTS = {
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
     "plates_v3": (b_bowls_lilac, 0, None),
+    "plates_v4": (b_bowls_peach, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 6, hexc("fff4e6")),
@@ -591,6 +597,7 @@ VARIANTS = {
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
     "domino_v3": (domino_colored("fff0a0"), 0, None),
+    "domino_v4": (domino_colored("ddd2ff"), 0, None),
 }
 
 
