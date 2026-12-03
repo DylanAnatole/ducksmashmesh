@@ -58,20 +58,21 @@ def rainbow():
     cols = ["ff4f4f", "ff9a3c", "ffd34d", "5fd36a", "4fa8ff", "9b6bff"]
     arcs = []
     for i, c in enumerate(cols):
-        r = 1.5 - i * 0.18
-        t = torus(f"band{i}", (0, 0, 0), r, 0.1, seg=48, mseg=10, color=hexc(c))
+        r = 1.6 - i * 0.2
+        t = torus(f"band{i}", (0, 0, 0), r, 0.115, seg=56, mseg=10, color=hexc(c))
         t.rotation_euler = D.UE(90, 0, 0)
         D.apply_tf(t)
-        for v in t.data.vertices:   # keep the upper half only (an arch)
-            if v.co.z < 0:
-                v.co.z = 0
+        import bmesh   # keep the upper half only (an arch); delete, don't flatten: no seam line at the base
+        bm = bmesh.new(); bm.from_mesh(t.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02], context="VERTS")
+        bm.to_mesh(t.data); bm.free()
         t.location = D.U(0, 0.2, 0)
         D.apply_tf(t)
         arcs.append(t)
     clouds = []
     for s in (-1, 1):
-        for j, (dx, sz) in enumerate(((0, 0.6), (0.3, 0.45), (-0.3, 0.45))):
-            clouds.append(ell(f"cloud{s}{j}", (s * 1.25 + dx, 0.3 + (0.12 if j == 0 else 0), 0), (sz, sz * 0.85, sz * 0.8), seg=18, ring=10, color=WHITE))
+        for j, (dx, sz) in enumerate(((0, 0.7), (0.34, 0.52), (-0.34, 0.52))):
+            clouds.append(ell(f"cloud{s}{j}", (s * 1.08 + dx, 0.28 + (0.12 if j == 0 else 0), -0.15), (sz, sz * 0.85, sz * 0.8), seg=18, ring=10, color=WHITE))
     return arcs + clouds
 
 
@@ -204,7 +205,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for name, fn, loc, look in (("art_boat.png", boat, D.U(1.6, 2.6, -5.2), D.U(0, 0.9, 0)),
                                 ("art_cat.png", cat, D.U(0.9, 1.9, -4.6), D.U(0, 0.95, 0)),
-                                ("art_rainbow.png", rainbow, D.U(0, 1.4, -5.6), D.U(0, 0.85, 0)),
+                                ("art_rainbow.png", rainbow, D.U(0, 1.3, -5.5), D.U(0, 0.95, 0)),
                                 ("icon_map.png", mapicon, D.U(0.3, 3.4, -2.6), D.U(0, 0.05, 0)),
                                 ("icon_lock.png", lockicon, D.U(0.9, 1.6, -3.6), D.U(0, 0.6, 0)),
                                 ("icon_sound.png", soundicon, D.U(0.0, 0.8, -2.7), D.U(-0.1, 0.5, 0)),
@@ -213,8 +214,8 @@ def main():
         if len(sys.argv) > 2 and sys.argv[2] not in name:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        tr = name.startswith("icon_s") or name.startswith("icon_m") or name.startswith("icon_v")
-        render(name, fn(), loc, look, res=256 if tr else 1024, transparent=tr)
+        tr = name.startswith("icon_s") or name.startswith("icon_m") or name.startswith("icon_v") or name == "art_rainbow.png"
+        render(name, fn(), loc, look, res=(512 if name.startswith("art") else 256) if tr else 1024, transparent=tr)
         print("rendered", name)
 
 
