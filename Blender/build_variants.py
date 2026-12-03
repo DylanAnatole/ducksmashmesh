@@ -209,6 +209,11 @@ def b_bowls_teal():
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "2fc4b2", "fff6d6") for i in (1, 2, 3)]
 
 
+def b_bowls_lilac():
+    dd = 0.68
+    return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "9b6bff", "f6f0ff") for i in (1, 2, 3)]
+
+
 def b_bowls():
     dd = 0.68
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08)) for i in (1, 2, 3)]
@@ -261,6 +266,25 @@ def b_starbomb():
 
 
 # ---------------------------------------------------------------- khối gỗ chữ cái (thùng thứ 2: đồ chơi trẻ em, chữ "A" trên mặt)
+def b_toyblock_b():
+    w, h = P.REF["crate"]   # red block, mint face, letter "B": a stem and two bumps
+    body = rbox("body", (0, 0.3, 0), (w * 0.94, 0.6, h * 0.94), bevel=0.07, seg=3, fn=height_fn(hexc("d93a3a"), hexc("ff6060"), 0.0, 0.6))
+    face = rbox("face", (0, 0.61, 0), (w * 0.72, 0.03, h * 0.72), bevel=0.03, seg=2, color=hexc("c6f0dc"))
+    ink = hexc("2f6fd0")
+    stem = rbox("stem", (0.07, 0.635, 0), (0.06, 0.03, 0.4), bevel=0.0, color=ink)
+    bumps = []
+    for k, z in enumerate((0.1, -0.1)):
+        t = torus(f"bump{k}", (0, 0, 0), 0.085, 0.028, seg=20, mseg=6, color=ink)
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(t.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x > 0.0], context="VERTS")   # half ring = the bump of the B
+        bm.to_mesh(t.data); bm.free()
+        t.location = D.U(0.07, 0.635, z)
+        D.apply_tf(t)
+        bumps.append(t)
+    return [body, face, stem] + bumps, []
+
+
 def b_toyblock():
     w, h = P.REF["crate"]
     body = rbox("body", (0, 0.3, 0), (w * 0.94, 0.6, h * 0.94), bevel=0.07, seg=3, fn=height_fn(hexc("2f7fe0"), hexc("5fb0ff"), 0.0, 0.6))
@@ -369,6 +393,20 @@ def b_donutring():
     return [tor] + spr, []
 
 
+def b_flamingoring():
+    dr = 0.80   # pink flamingo float: plain pink ring, long neck + head with a dark-tipped beak
+    pink, deep = hexc("ff8fb8"), hexc("f0609a")
+    tor = torus("ring", (0, 0.13, 0), dr * 0.33, dr * 0.17, seg=32, mseg=12, fn=lambda co: deep if co.z < -0.04 else pink)
+    tor.scale.z = 0.85
+    D.apply_tf(tor)
+    neck = cyl("neck", (0, 0.34, -dr * 0.36), 0.085, 0.26, seg=14, color=pink)
+    head = ell("head", (0, 0.52, -dr * 0.38), (0.27, 0.24, 0.27), seg=18, ring=12, color=pink)
+    beak = ell("beak", (0, 0.48, -dr * 0.38 - 0.17), (0.12, 0.09, 0.17), seg=12, ring=8, color=hexc("fff0e6"))
+    tip = ell("tip", (0, 0.45, -dr * 0.38 - 0.25), (0.08, 0.07, 0.08), seg=10, ring=6, color=hexc("3a2a3a"))
+    eyes = [ell(f"eye{s_}", (s_ * 0.09, 0.57, -dr * 0.38 - 0.1), (0.05, 0.06, 0.03), seg=8, ring=6, color=hexc("231a33")) for s_ in (-1, 1)]
+    return [tor, neck, head, beak, tip] + eyes, []
+
+
 def b_duckring():
     dr = 0.80
     red = hexc("ff4a55")
@@ -415,6 +453,7 @@ VARIANTS = {
     "vase_v3": (b_teapot, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
+    "plates_v3": (b_bowls_lilac, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 0, None),
@@ -422,12 +461,15 @@ VARIANTS = {
     "stone_v2": (b_mossrock, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
+    "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
     "ring_v1": (b_duckring, 0, None),
     "ring_v2": (b_donutring, 0, None),
+    "ring_v3": (b_flamingoring, 0, None),
     "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "bathbomb_v3": (b_bubblebomb, 8, hexc("e4d6ff")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
+    "domino_v3": (domino_colored("fff0a0"), 0, None),
 }
 
 
