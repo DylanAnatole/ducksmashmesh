@@ -225,6 +225,51 @@ def b_flowerpot():
     return [pot, soil, stem, leafL, leafR] + petals, []
 
 
+def b_flowersoap():
+    """Xà phòng hình hoa 6 cánh (hồng), nhụy tròn nhạt và vài bọt."""
+    d = P.REF["soap"]
+    pts = []
+    for i in range(72):
+        t = i / 72 * math.tau
+        r = 0.33 + 0.13 * abs(math.cos(3 * t)) ** 0.6   # six round petals with soft notches
+        pts.append((math.cos(t) * r * d, math.sin(t) * r * d))
+    fl = P.prism("flower", pts[::-1], 0.04, 0.27)
+    D.modifier_apply(fl, "BEVEL", width=0.06, segments=5, limit_method="ANGLE")
+    finish(fl, fn=height_fn(hexc("f27aa0"), hexc("ffa8c4"), 0.04, 0.27))
+    mid = ell("mid", (0, 0.27, 0), (d * 0.34, 0.08, d * 0.34), seg=20, ring=8, color=hexc("ffe0ea"))
+    bubbles = [ell(f"bub{i}", (x * d, 0.3, z * d), (r,) * 3, seg=10, ring=6, color=WHITE)
+               for i, (x, z, r) in enumerate(((0.32, -0.25, 0.08), (0.42, -0.1, 0.05)))]
+    return [fl, mid] + bubbles, []
+
+
+def b_saltflask():
+    """Lọ muối tắm tròn (xanh lá): bầu tròn, cổ ngắn, nút bần, nơ hồng."""
+    g, dark = hexc("2fcf86"), hexc("1d9c5f")
+    body = ell("flask", (0, 0.3, 0), (d * 0.92, 0.6, d * 0.92), seg=26, ring=14)
+    finish(body, fn=height_fn(dark, g, 0.0, 0.5))
+    neck = cyl("neck", (0, 0.64, 0), 0.17, 0.14, seg=18, color=hexc("7fe8b4"))
+    cork = cyl("cork", (0, 0.74, 0), 0.15, 0.1, seg=16, color=hexc("d9a066"))
+    ribbon = torus("ribbon", (0, 0.62, 0), 0.095, 0.025, seg=20, mseg=6, color=hexc("ff7aa2"))
+    band = cyl("band", (0, 0.3, 0), d * 0.95, 0.14, seg=30, color=hexc("fff6e0"))
+    dots = [ell(f"salt{i}", (math.cos(a) * d * 0.476, 0.3, math.sin(a) * d * 0.476), (0.05, 0.05, 0.05), seg=8, ring=5, color=hexc("8fdcff"))
+            for i, a in enumerate([k / 8 * math.tau for k in range(8)])]
+    return [body, neck, cork, ribbon, band] + dots, []
+
+
+def b_wateringcan():
+    """Bình tưới cây (cam san hô): thân trụ, vòi dài chéo lên, sen tưới, quai cong trên đỉnh."""
+    body = lathe("can", [(0, 0.0), (dv * 0.4, 0.0), (dv * 0.42, 0.04), (dv * 0.42, 0.42), (dv * 0.36, 0.5), (0, 0.5)], seg=30,
+                 fn=lambda co: WHITE if 0.3 < co.z < 0.35 else (CORAL_DK if co.z < 0.05 else CORAL))
+    spout = cone("spout", (-dv * 0.48, 0.38, 0), 0.06, 0.035, 0.42, rot=(0, 0, 50), seg=12, color=CORAL)
+    rose = cyl("rose", (-dv * 0.72, 0.53, 0), 0.12, 0.05, rot=(0, 0, 50), seg=16, color=CORAL_DK)
+    handle = torus("handle", (0, 0, 0), 0.17, 0.035, seg=28, mseg=8, color=CORAL)
+    handle.rotation_euler = D.UE(90, 0, 0)
+    D.apply_tf(handle)
+    handle.location = D.U(dv * 0.06, 0.5, 0)
+    D.apply_tf(handle)
+    return [body, spout, rose, handle], []
+
+
 # ---------------------------------------------------------------- chồng bát (thay chồng đĩa: vẫn 3 phần Plate1..3 để game hất từng cái)
 def bowl(i, dd, rim_hex="ff7aa2", body_hex="fbfaff"):
     rim = hexc(rim_hex)
@@ -599,14 +644,17 @@ VARIANTS = {
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
     "soap_v3": (b_ovalsoap, 6, hexc("ffd6e4")),
     "soap_v4": (b_ducksoap, 6, hexc("ffd6e4")),
+    "soap_v5": (b_flowersoap, 6, hexc("ffd6e4")),
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
     "glass_v4": (b_creamjar, 7, hexc("bff0d8")),
+    "glass_v5": (b_saltflask, 7, hexc("bff0d8")),
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
     "vase_v3": (b_teapot, 7, hexc("d9704a")),
     "vase_v4": (b_flowerpot, 7, hexc("d9704a")),
+    "vase_v5": (b_wateringcan, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
     "plates_v3": (b_bowls_lilac, 0, None),
