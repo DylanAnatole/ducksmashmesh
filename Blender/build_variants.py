@@ -178,6 +178,28 @@ def b_heartbomb():
     return [heart] + dots, [spark]
 
 
+# ---------------------------------------------------------------- bom tắm hình sao (mint, cùng kiểu với tim)
+def b_starbomb():
+    dd = 0.7
+    pts = []
+    for i in range(10):   # 5-point star, points rounded off by the bevel + remesh
+        t = i / 10 * math.tau + math.pi / 2
+        r = 0.5 if i % 2 == 0 else 0.24
+        pts.append((math.cos(t) * r * dd, math.sin(t) * r * dd))
+    star = P.prism("star", pts[::-1], 0.06, 0.34)
+    D.modifier_apply(star, "BEVEL", width=0.08, segments=6, limit_method="ANGLE")
+    P.blob_remesh(star, 0.012, smooth_iter=10, noise=0.008, seed=9)
+    P.decimate_to(star, 1500)
+    finish(star, fn=height_fn(hexc("1fae8a"), hexc("6fe3c0"), 0.08, 0.34))
+    rnd = random.Random(12)
+    dots = []
+    for i in range(6):
+        a_ = rnd.uniform(0, math.tau); r_ = rnd.uniform(0.02, 0.14) * dd
+        dots.append(ell(f"dot{i}", (math.cos(a_) * r_, 0.35, math.sin(a_) * r_), (dd * 0.08, 0.03, dd * 0.08), seg=8, ring=5, color=WHITE))
+    spark = ell("Spark", (0, 0.56, 0), (dd * 0.2,) * 3, seg=10, ring=6, color=WHITE)
+    return [star] + dots, [spark]
+
+
 # ---------------------------------------------------------------- bánh donut (thay bánh quy: cùng tông bột nâu vàng)
 def b_donut():
     dc = 0.64
@@ -277,6 +299,7 @@ VARIANTS = {
     "stone_v1": (b_pebbles, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "ring_v1": (b_duckring, 0, None),
+    "bathbomb_v2": (b_starbomb, 8, hexc("d6fff0")),
     "domino_v1": (domino_colored("ffc7d6"), 0, None),
     "domino_v2": (domino_colored("c6f0dc"), 0, None),
 }
