@@ -270,6 +270,43 @@ def b_wateringcan():
     return [body, spout, rose, handle], []
 
 
+def b_foamsoap():
+    """Bánh xà phòng hồng đang sủi bọt: khối bo tròn, đống bọt trắng trên mặt."""
+    d0 = P.REF["soap"]
+    bar = rbox("bar", (0, 0.14, 0), (d0 * 0.95, 0.28, d0 * 0.7), bevel=0.08, seg=4, fn=height_fn(hexc("f27aa0"), hexc("ffa8c4"), 0.0, 0.28))
+    rnd = random.Random(3)
+    foam = []
+    for i, (x, z, r) in enumerate(((0, 0, 0.2), (-0.12, 0.04, 0.15), (0.12, -0.03, 0.16), (0.03, 0.1, 0.12), (-0.05, -0.1, 0.12))):
+        foam.append(ell(f"foam{i}", (x, 0.3 + r * 0.25, z), (r, r * 0.8, r), seg=12, ring=8, color=WHITE))
+    bubbles = [ell(f"bub{i}", (x, 0.45 + y, z), (r,) * 3, seg=10, ring=6, color=hexc("e8f6ff"))
+               for i, (x, y, z, r) in enumerate(((0.16, 0.05, 0.05, 0.07), (-0.14, 0.1, -0.04, 0.05)))]
+    return [bar] + foam + bubbles, []
+
+
+def b_mouthwash():
+    """Chai nước súc miệng cao (xanh lá trong), nắp trắng to, nhãn sóng."""
+    g, dark = hexc("2fcf86"), hexc("1d9c5f")
+    body = lathe("bottle", [(0, 0.0), (d * 0.34, 0.0), (d * 0.36, 0.06), (d * 0.36, 0.56), (d * 0.24, 0.68), (d * 0.16, 0.72), (0, 0.72)], seg=26,
+                 fn=lambda co: hexc("fff6e0") if 0.22 < co.z < 0.4 else lerp(dark, g, min(1, co.z / 0.5)))
+    cap = cyl("cap", (0, 0.79, 0), d * 0.38, 0.14, seg=22, color=WHITE)
+    ridge = torus("ridge", (0, 0.79, 0), d * 0.19, 0.012, seg=22, mseg=5, color=hexc("e6eef5"))
+    wave = torus("wave", (0, 0.31, 0), d * 0.365, 0.018, seg=26, mseg=5, color=hexc("4fb0ff"))
+    return [body, cap, ridge, wave], []
+
+
+def b_heartmug():
+    """Cốc sứ san hô, quai tròn, sọc trắng quanh thân, đầy cacao."""
+    body = lathe("mug", [(0, 0.0), (dv * 0.36, 0.0), (dv * 0.4, 0.04), (dv * 0.4, 0.5), (dv * 0.36, 0.52), (dv * 0.33, 0.47), (0, 0.45)], seg=30,
+                 fn=lambda co: CORAL_DK if co.z < 0.05 else (WHITE if 0.24 < co.z < 0.31 else CORAL))
+    coffee = cyl("coffee", (0, 0.465, 0), dv * 0.68, 0.02, seg=24, color=hexc("7a4a2a"))
+    handle = torus("handle", (0, 0, 0), 0.12, 0.035, seg=24, mseg=8, color=CORAL)
+    handle.rotation_euler = D.UE(90, 0, 0)
+    D.apply_tf(handle)
+    handle.location = D.U(dv * 0.42, 0.26, 0)
+    D.apply_tf(handle)
+    return [body, coffee, handle], []
+
+
 # ---------------------------------------------------------------- chồng bát (thay chồng đĩa: vẫn 3 phần Plate1..3 để game hất từng cái)
 def bowl(i, dd, rim_hex="ff7aa2", body_hex="fbfaff"):
     rim = hexc(rim_hex)
@@ -741,16 +778,19 @@ VARIANTS = {
     "soap_v3": (b_ovalsoap, 6, hexc("ffd6e4")),
     "soap_v4": (b_ducksoap, 6, hexc("ffd6e4")),
     "soap_v5": (b_flowersoap, 6, hexc("ffd6e4")),
+    "soap_v6": (b_foamsoap, 6, hexc("ffd6e4")),
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
     "glass_v4": (b_creamjar, 7, hexc("bff0d8")),
     "glass_v5": (b_saltflask, 7, hexc("bff0d8")),
+    "glass_v6": (b_mouthwash, 7, hexc("bff0d8")),
     "vase_v1": (b_jug, 7, hexc("d9704a")),
     "vase_v2": (b_pot, 7, hexc("d9704a")),
     "vase_v3": (b_teapot, 7, hexc("d9704a")),
     "vase_v4": (b_flowerpot, 7, hexc("d9704a")),
     "vase_v5": (b_wateringcan, 7, hexc("d9704a")),
+    "vase_v6": (b_heartmug, 7, hexc("d9704a")),
     "plates_v1": (b_bowls, 0, None),
     "plates_v2": (b_bowls_teal, 0, None),
     "plates_v3": (b_bowls_lilac, 0, None),
