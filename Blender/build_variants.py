@@ -110,12 +110,43 @@ def b_cup():
     return parts, []
 
 
+# ---------------------------------------------------------------- nhóm bình gốm (cam san hô, nứt dần theo máu)
+dv = 0.68   # REF vase
+CORAL, CORAL_DK = hexc("ff8a5c"), hexc("e0663a")
+
+
+def b_jug():
+    """Bình rót có quai và vòi."""
+    prof = [(0, 0.0), (dv * 0.3, 0.0), (dv * 0.42, 0.1), (dv * 0.455, 0.26), (dv * 0.46, 0.29), (dv * 0.46, 0.33), (dv * 0.455, 0.36), (dv * 0.4, 0.5), (dv * 0.26, 0.64),
+            (dv * 0.24, 0.74), (dv * 0.28, 0.78), (dv * 0.22, 0.79), (dv * 0.17, 0.72), (0, 0.7)]
+    body = lathe("jug", prof, seg=30, fn=lambda co: WHITE if 0.28 < co.z < 0.345 else (CORAL_DK if co.z < 0.08 else CORAL))
+    spout = cone("spout", (0, 0.72, -dv * 0.3), 0.07, 0.035, 0.18, rot=(-60, 0, 0), seg=12, color=CORAL)
+    handle = torus("handle", (0, 0, 0), 0.13, 0.035, seg=24, mseg=8, color=CORAL)
+    handle.rotation_euler = D.UE(0, 90, 0)
+    D.apply_tf(handle)
+    handle.location = D.U(0, 0.46, dv * 0.42)
+    D.apply_tf(handle)
+    return [body, spout, handle], []
+
+
+def b_pot():
+    """Hũ thấp có nắp và núm."""
+    prof = [(0, 0.0), (dv * 0.36, 0.0), (dv * 0.48, 0.12), (dv * 0.5, 0.3), (dv * 0.44, 0.46), (dv * 0.36, 0.5), (0, 0.5)]
+    pot = lathe("pot", prof, seg=30, fn=lambda co: WHITE if 0.2 < co.z < 0.26 else (CORAL_DK if co.z < 0.07 else CORAL))
+    lid = lathe("lid", [(0, 0.48), (dv * 0.4, 0.48), (dv * 0.38, 0.53), (dv * 0.25, 0.6), (0, 0.62)], seg=28, color=hexc("ffa47a"))
+    knob = ell("knob", (0, 0.67, 0), (0.12, 0.09, 0.12), seg=12, ring=8, color=WHITE)
+    dots = [ell(f"dot{i}", (math.cos(i / 6 * math.tau) * dv * 0.49, 0.35, math.sin(i / 6 * math.tau) * dv * 0.49), (0.05, 0.05, 0.05), seg=8, ring=5, color=WHITE) for i in range(6)]
+    return [pot, lid, knob] + dots, []
+
+
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
+    "vase_v1": (b_jug, 7, hexc("d9704a")),
+    "vase_v2": (b_pot, 7, hexc("d9704a")),
 }
 
 
