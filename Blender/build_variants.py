@@ -29,6 +29,23 @@ d = 0.64   # đường kính chuẩn của soap / glass (REF)
 
 
 # ---------------------------------------------------------------- nhóm xà phòng (hồng)
+def b_ovalsoap():
+    d = P.REF["soap"]   # oval guest soap with a raised heart and a few bubbles (same pink family)
+    bar = ell("bar", (0, 0.16, 0), (d * 1.05, 0.32, d * 0.78), seg=28, ring=12)
+    finish(bar, fn=height_fn(hexc("f27aa0"), hexc("ffa8c4"), 0.0, 0.32))
+    pts = []
+    for i in range(32):
+        t = i / 32 * math.tau
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x / 34 * d * 0.42, (z + 2) / 34 * d * 0.42))
+    heart = P.prism("heart", pts[::-1], 0.27, 0.345)
+    finish(heart, color=hexc("ffd0e0"))
+    bubbles = [ell(f"bub{i}", (x * d, 0.3 + yy, z * d), (r,) * 3, seg=10, ring=6, color=WHITE)
+               for i, (x, z, yy, r) in enumerate(((0.38, 0.22, 0.02, 0.09), (0.47, 0.08, 0.0, 0.06), (-0.4, -0.2, 0.0, 0.07)))]
+    return [bar, heart] + bubbles, []
+
+
 def b_sponge():
     """Bọt biển hồng, lỗ rỗ trên mặt và hai bên."""
     pink_lo, pink_hi, pore = hexc("ff5f8f"), hexc("ff9cba"), hexc("d63a6c")
@@ -350,6 +367,7 @@ def domino_colored(body_hex):
 VARIANTS = {
     "soap_v1": (b_sponge, 6, hexc("ffc2d4")),
     "soap_v2": (b_loofah, 7, hexc("ffd6e4")),
+    "soap_v3": (b_ovalsoap, 6, hexc("ffd6e4")),
     "glass_v1": (b_shampoo, 7, hexc("bff0d8")),
     "glass_v2": (b_toothpaste, 6, hexc("ffffff")),
     "glass_v3": (b_cup, 7, hexc("1f9e5a")),
