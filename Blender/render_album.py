@@ -214,7 +214,7 @@ def main():
         if len(sys.argv) > 2 and sys.argv[2] not in name:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        tr = name.startswith("icon_s") or name.startswith("icon_m") or name.startswith("icon_v") or name == "art_rainbow.png"
+        tr = name.startswith("icon_s") or name.startswith("icon_m") or name.startswith("icon_v") or name.startswith("art_")
         render(name, fn(), loc, look, res=(512 if name.startswith("art") else 256) if tr else 1024, transparent=tr)
         print("rendered", name)
 
