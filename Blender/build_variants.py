@@ -381,6 +381,21 @@ def b_cupcake():
     return [cup, fro1, fro2, top, cherry], []
 
 
+def b_waffle():
+    """Bánh waffle vuông: lưới gờ nổi, miếng bơ và giọt mật ong."""
+    w = 0.62
+    base = rbox("base", (0, 0.07, 0), (w, 0.14, w), bevel=0.05, seg=3, color=hexc("e8a24a"))
+    ridges = []
+    for i in range(5):
+        o = (i - 2) / 2 * w * 0.4
+        ridges.append(rbox(f"rx{i}", (o, 0.16, 0), (0.045, 0.06, w * 0.94), bevel=0.018, seg=2, color=hexc("f7c46a")))
+        ridges.append(rbox(f"rz{i}", (0, 0.16, o), (w * 0.94, 0.06, 0.045), bevel=0.018, seg=2, color=hexc("f7c46a")))
+    butter = rbox("butter", (0.03, 0.22, -0.02), (0.17, 0.07, 0.15), bevel=0.025, seg=2, rot=(0, 18, 0), color=hexc("fff2a8"))
+    syrup = [ell(f"syr{i}", (x, 0.19, z), (sx, 0.04, sz), seg=14, ring=6, color=hexc("c9701f"))
+             for i, (x, z, sx, sz) in enumerate(((-0.08, 0.07, 0.24, 0.2), (0.12, 0.1, 0.13, 0.12), (-0.14, -0.12, 0.1, 0.1)))]
+    return [base, butter] + ridges + syrup, []
+
+
 def b_donut():
     dc = 0.64
     dough = torus("dough", (0, 0.14, 0), dc * 0.3, dc * 0.17, seg=24, mseg=10, fn=height_fn(hexc("d98a3a"), hexc("f0b066"), 0.05, 0.2))
@@ -545,6 +560,7 @@ VARIANTS = {
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 6, hexc("fff4e6")),
     "cookie_v3": (b_cupcake, 6, hexc("f7d08a")),
+    "cookie_v4": (b_waffle, 6, hexc("f7d08a")),
     "stone_v1": (b_pebbles, 0, None),
     "stone_v2": (b_mossrock, 0, None),
     "stone_v3": (b_cairn, 0, None),
