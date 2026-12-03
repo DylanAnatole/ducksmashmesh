@@ -347,6 +347,20 @@ def b_toyblock_b():
     return [body, face, stem] + bumps, []
 
 
+def b_giftbox():
+    """Hộp quà: thân xanh bạc hà, nắp nhô, ruy băng hồng chữ thập và nơ hai cánh."""
+    w, h = P.REF["crate"]
+    body = rbox("body", (0, 0.25, 0), (w * 0.9, 0.5, h * 0.9), bevel=0.05, seg=3, fn=height_fn(hexc("2fbf9a"), hexc("6fe3c0"), 0.0, 0.5))
+    lid = rbox("lid", (0, 0.54, 0), (w * 0.98, 0.12, h * 0.98), bevel=0.04, seg=3, color=hexc("7aeacb"))
+    pink, pink_dk = hexc("ff6f9f"), hexc("e8487f")
+    rx = rbox("ribX", (0, 0.305, 0), (0.12, 0.62, h * 0.995), bevel=0.01, seg=1, color=pink)
+    rz = rbox("ribZ", (0, 0.305, 0), (w * 0.995, 0.62, 0.12), bevel=0.01, seg=1, color=pink)
+    loopL = ell("loopL", (-0.11, 0.66, 0), (0.22, 0.14, 0.12), rot=(0, 0, 25), seg=14, ring=8, color=pink)
+    loopR = ell("loopR", (0.11, 0.66, 0), (0.22, 0.14, 0.12), rot=(0, 0, -25), seg=14, ring=8, color=pink)
+    knot = ell("knot", (0, 0.65, 0), (0.1, 0.1, 0.1), seg=12, ring=8, color=pink_dk)
+    return [body, lid, rx, rz, loopL, loopR, knot], []
+
+
 def b_toyblock():
     w, h = P.REF["crate"]
     body = rbox("body", (0, 0.3, 0), (w * 0.94, 0.6, h * 0.94), bevel=0.07, seg=3, fn=height_fn(hexc("2f7fe0"), hexc("5fb0ff"), 0.0, 0.6))
@@ -567,6 +581,7 @@ VARIANTS = {
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
+    "crate_v4": (b_giftbox, 8, hexc("d6fff0")),
     "ring_v1": (b_duckring, 0, None),
     "ring_v2": (b_donutring, 0, None),
     "ring_v3": (b_flamingoring, 0, None),
