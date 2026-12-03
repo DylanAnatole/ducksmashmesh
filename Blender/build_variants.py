@@ -295,6 +295,11 @@ def b_bowls_peach():
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "ff8f4f", "fffaf0") for i in (1, 2, 3)]
 
 
+def b_bowls_mint():
+    dd = 0.68
+    return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08), "4fd39a", "f2fff6") for i in (1, 2, 3)]
+
+
 def b_bowls():
     dd = 0.68
     return [], [bowl(i, dd * (1.0 - (i - 1) * 0.08)) for i in (1, 2, 3)]
@@ -535,6 +540,26 @@ def b_geode():
     return [rock] + xs, []
 
 
+def b_stoneturtle():
+    """Rùa đá: mai vòm xám có vân ô, đầu và bốn chân tròn nhô ra."""
+    w, h = P.REF["stone"]
+    lo, hi, dk = P.STONE_DARK, lerp(P.STONE, WHITE, 0.25), lerp(P.STONE_DARK, hexc("000000"), 0.35)
+    shell = ell("shell", (0, 0.2, 0.02), (w * 0.86, 0.46, h * 0.8), seg=28, ring=14)
+    def shell_fn(co):
+        a = math.atan2(co.y, co.x); ring = co.z
+        seam = abs(math.sin(a * 3)) < 0.2 or 0.29 < ring < 0.33
+        return dk if seam and ring > 0.12 else lerp(lo, hi, min(1, max(0, (ring - 0.05) / 0.38)))
+    P.finish(shell, fn=shell_fn, angle=40)
+    rim = torus("rim", (0, 0.1, 0.02), w * 0.4, 0.04, seg=32, mseg=8, color=lo)
+    rim.scale.y = h / w
+    D.apply_tf(rim)
+    head = ell("head", (0, 0.22, -h * 0.5), (0.26, 0.22, 0.28), seg=16, ring=10, color=hi)
+    eyes = [ell(f"eye{i}", (sx * 0.055, 0.25, -h * 0.58), (0.04, 0.05, 0.03), seg=8, ring=5, color=hexc("2a2a3a")) for i, sx in enumerate((-1, 1))]
+    feet = [ell(f"foot{i}", (sx * w * 0.36, 0.06, sz * h * 0.3), (0.16, 0.1, 0.16), seg=12, ring=8, color=lerp(lo, hi, 0.5))
+            for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [shell, rim, head] + eyes + feet, []
+
+
 # ---------------------------------------------------------------- giỏ mây (thay thùng gỗ: cùng tông gỗ, nứt dần theo máu)
 def b_basket():
     w, h = P.REF["crate"]
@@ -659,6 +684,7 @@ VARIANTS = {
     "plates_v2": (b_bowls_teal, 0, None),
     "plates_v3": (b_bowls_lilac, 0, None),
     "plates_v4": (b_bowls_peach, 0, None),
+    "plates_v5": (b_bowls_mint, 0, None),
     "bathbomb_v1": (b_heartbomb, 8, hexc("e4d6ff")),
     "cookie_v1": (b_donut, 7, hexc("f7d08a")),
     "cookie_v2": (b_macaron, 6, hexc("fff4e6")),
@@ -668,6 +694,7 @@ VARIANTS = {
     "stone_v2": (b_mossrock, 0, None),
     "stone_v3": (b_cairn, 0, None),
     "stone_v4": (b_geode, 0, None),
+    "stone_v5": (b_stoneturtle, 0, None),
     "crate_v1": (b_basket, 8, hexc("f3cf98")),
     "crate_v2": (b_toyblock, 8, hexc("cfe6ff")),
     "crate_v3": (b_toyblock_b, 8, hexc("ffd6d6")),
